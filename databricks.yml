@@ -36,15 +36,6 @@ variables:
   lakehouse_schema:
     description: Schema holding the Delta lakehouse helper tables.
     default: lakehouse
-  metadata_catalog:
-    description: Catalog where metadata-sync materializes Neo4j labels and relationships.
-    default: neo4j_metadata
-  nodes_schema:
-    description: Schema name under metadata_catalog for node-label tables.
-    default: nodes
-  relationships_schema:
-    description: Schema name under metadata_catalog for relationship-type tables.
-    default: relationships
   metadata_grant_principal:
     description: Principal to receive CREATE_EXTERNAL_METADATA. Leave empty to grant it to the user running the job.
     default: ""
@@ -62,9 +53,6 @@ variables:
       - "NEO4J_URI=${var.neo4j_uri}"
       - "NEO4J_DATABASE=${var.neo4j_database}"
       - "LAKEHOUSE_SCHEMA=${var.lakehouse_schema}"
-      - "METADATA_CATALOG=${var.metadata_catalog}"
-      - "NODES_SCHEMA=${var.nodes_schema}"
-      - "RELATIONSHIPS_SCHEMA=${var.relationships_schema}"
 
 targets:
   dev:

@@ -1,6 +1,6 @@
 # Notebook-parity validation job.
 #
-# Runs the validation scripts that mirror getting-started notebooks 00-03 and
+# Runs the validation scripts that mirror getting-started notebooks 00-02 and
 # advanced-patterns notebooks 05 and 06. Deploy and run it from validation/ with
 # `uv run python validate.py run`.
 resources:
@@ -30,14 +30,6 @@ resources:
           existing_cluster_id: ${var.cluster_id}
           spark_python_task:
             python_file: ../validation/scripts/run_02_federated_queries.py
-            parameters: ${var.script_params}
-
-        - task_key: materialized_tables
-          depends_on:
-            - task_key: connection_setup
-          existing_cluster_id: ${var.cluster_id}
-          spark_python_task:
-            python_file: ../validation/scripts/run_03_materialized_tables.py
             parameters: ${var.script_params}
 
         - task_key: metadata_sync_external_api

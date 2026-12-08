@@ -13,8 +13,6 @@ assume that baseline is already in place.
 | `06_new_federated_queries.ipynb` | Advanced `remote_query()` patterns combining Neo4j graph aggregates and Delta joins |
 | `07_performance_diagnostics.ipynb` | Probe latency and throughput characteristics of the federation paths |
 
-For the materialization pattern (reading Neo4j via UC JDBC and writing managed Delta tables), see [`../getting-started/03-materialized-tables.ipynb`](../getting-started/03-materialized-tables.ipynb), which also shows how Unity Catalog tracks the materialized schema automatically.
-
 For programmatic versions of these flows, see [`../validation`](../validation).
 The connector's own SQL-to-Cypher test suite lives in the
 [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector) repo.

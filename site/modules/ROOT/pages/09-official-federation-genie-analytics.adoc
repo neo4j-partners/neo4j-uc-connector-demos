@@ -14,7 +14,7 @@ Genie is where official federation makes the biggest visible difference. A direc
 
 With Lakebase as an official federated source, a Genie Space can be pointed directly at the `lakebase_financial` catalog. An analyst types "Which asset manager holds the most shares overall?" and Genie translates that into SQL, runs it against the live Lakebase tables, and returns the answer, with no intermediate Delta table or freshness problem.
 
-With an official Neo4j integration, analysts could point Genie directly at the graph database. Today, Genie works with Neo4j data after it is materialized as Delta tables.
+With an official Neo4j integration, analysts could point Genie directly at the graph database.
 
 === Setup
 
@@ -115,11 +115,11 @@ Each answer comes directly from the live Lakebase tables. Click *Show code* on a
 
 == Scenario 4: AI/BI and Analytics
 
-Without official federation, building a dashboard on PostgreSQL data means one of two things: either connect directly to the database and accept no governance, or materialize the data into Delta tables and accept maintaining a pipeline to keep it current.
+Without official federation, building a dashboard on PostgreSQL data means one of two things: either connect directly to the database and accept no governance, or copy the data into Delta tables and accept maintaining a pipeline to keep it current.
 
 With Lakebase as an official federated source, an AI/BI dashboard queries the Lakebase tables directly. No Delta tables. No pipeline. The data in the charts is live, reflecting whatever is currently in the PostgreSQL database. From the dashboard author's perspective, the Lakebase tables look identical to Delta tables.
 
-For Neo4j, this would mean graph data queryable via standard Databricks SQL, enabling dashboards built directly on graph-backed foreign tables without materializing anything into Delta first.
+For Neo4j, this would mean graph data queryable via standard Databricks SQL, enabling dashboards built directly on graph-backed foreign tables.
 
 === Setup
 
@@ -213,7 +213,7 @@ Each scenario is a concrete, runnable demonstration of a capability that Neo4j c
 |Per-table grants, automatic audit logging, and column-level lineage would work without workarounds, providing the governance infrastructure that regulated industries require
 
 |Genie
-|Natural language queries would run directly against live Neo4j data, with no materialization step, freshness problem, or intermediate Delta table
+|Natural language queries would run directly against live Neo4j data, with no freshness problem or intermediate Delta table
 
 |AI/BI dashboards
 |Dashboards could query graph-backed foreign tables directly, using the same SQL warehouse and dashboard builder, with no pipeline to maintain

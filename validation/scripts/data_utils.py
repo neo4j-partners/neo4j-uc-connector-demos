@@ -105,9 +105,6 @@ class Config:
     lakehouse_catalog: str
     lakehouse_schema: str
     lakehouse_fqn: str
-    metadata_catalog: str
-    nodes_schema: str
-    relationships_schema: str
     uc_catalog: str
     uc_schema: str
     uc_volume: str
@@ -149,9 +146,6 @@ def get_config() -> Config:
         lakehouse_catalog=lakehouse_catalog,
         lakehouse_schema=lakehouse_schema,
         lakehouse_fqn=f"`{lakehouse_catalog}`.`{lakehouse_schema}`",
-        metadata_catalog=os.environ.get("METADATA_CATALOG", "neo4j_metadata"),
-        nodes_schema=os.environ.get("NODES_SCHEMA", "nodes"),
-        relationships_schema=os.environ.get("RELATIONSHIPS_SCHEMA", "relationships"),
         uc_catalog=uc_catalog,
         uc_schema=uc_schema,
         uc_volume=uc_volume,

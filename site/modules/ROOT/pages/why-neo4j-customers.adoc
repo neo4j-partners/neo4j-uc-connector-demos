@@ -5,7 +5,7 @@ Many Neo4j customers also run Databricks as their main analytics platform. This 
 
 * *More people get value from the graph.* Graph insights often stay with the small team that knows Cypher. With the connector, every SQL user in Databricks can read the graph.
 * *The graph joins the governed data estate.* Many organizations want analysts to find and use data through Unity Catalog. The connector brings Neo4j into Unity Catalog instead of leaving it as a separate system. Access is granted on the Unity Catalog connection as a whole, not per Neo4j label.
-* *Fewer copies of the graph.* Teams no longer need to export graph data into the lakehouse just to query it from Databricks. They materialize Delta copies only when a tool needs them, such as Genie or Catalog Explorer, or when the same data is scanned heavily and repeatedly.
+* *Fewer copies of the graph.* Teams no longer need to export graph data into the lakehouse just to query it from Databricks.
 * *Graph context makes lakehouse analytics better.* Relationships answer questions that flat tables struggle with, such as "what is connected to this failing part?" Joining that context with lakehouse history gives a fuller answer than either system alone.
 * *A possible path to native support.* The connector works today through a custom JDBC connection. First-class Lakehouse Federation support for Neo4j is a possible future direction, not a current feature or a Databricks commitment. See xref:index.adoc#what-first-class-federation-could-unlock[What First-Class Federation Could Unlock].
 

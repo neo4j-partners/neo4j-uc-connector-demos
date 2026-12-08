@@ -1,5 +1,5 @@
 = Neo4j Unity Catalog Connector Demos
-:description: Query Neo4j graph data from Databricks with plain SQL through the Neo4j Unity Catalog Connector, then join it with Delta tables, sync metadata, and ask questions with Genie
+:description: Query Neo4j graph data from Databricks with plain SQL through the Neo4j Unity Catalog Connector, then join it with Delta tables and sync metadata
 
 The https://github.com/neo4j-labs/neo4j-unity-catalog-connector[Neo4j Unity Catalog Connector] lets you query your Neo4j graph from Databricks SQL and join it with Delta tables in one governed statement. You write no Cypher, and you build no pipeline that copies the graph.
 
@@ -87,32 +87,6 @@ Databricks aggregates the Delta readings per sensor and joins them to the graph 
 
 This is the first query in `getting-started/02-federated-queries.ipynb`, trimmed to the columns shown. `neo4j_connection` stands for the name of your Unity Catalog connection. All queries shown on this site ran on a live Databricks cluster running Runtime 17.3 LTS connected to Neo4j Aura. The output is real, not mocked.
 
-== Query Live or Make a Delta Copy?
-
-Why not ETL the graph into Delta and skip the connector? You can, and this project shows how. The connector makes the copy a choice for each use case. It is no longer the only way to reach the graph.
-
-[cols="1,2,2,2"]
-|===
-|Option |What you get |Trade-offs |Use it for
-
-|Live `remote_query()`
-|Results are current when the query runs. There is no pipeline. Graph traversals and aggregates run in Neo4j.
-|The inner SQL must use patterns the translator supports. Neo4j labels are not browsable in Catalog Explorer. Genie cannot call it directly.
-|Ad hoc questions, freshness-sensitive questions, and joins with Delta
-
-|Materialized Delta tables
-|Full Databricks SQL, Catalog Explorer, `INFORMATION_SCHEMA`, Genie, and AI/BI dashboards. Delta copies also support table-level grants.
-|Each table is a point-in-time snapshot. You rerun the materialization to refresh it.
-|Genie, dashboards, and heavy repeated scans
-
-|External metadata sync
-|Neo4j labels and relationship types are registered in Unity Catalog for discoverability and lineage. No graph data is copied.
-|It records metadata only. You still read the data through `remote_query()` or a materialized table.
-|Catalog inventory and schema documentation
-|===
-
-See xref:materialization.adoc[Delta Materialization] and xref:metadata-synchronization.adoc[Metadata Synchronization] for both patterns.
-
 == Performance
 
 // TODO-TIMING: fill from a live run. Skeleton:
@@ -128,7 +102,7 @@ To see where time goes, run `advanced-patterns/07_performance_diagnostics.ipynb`
 
 * *Answer questions that span both systems.* Relationships live in the graph and history lives in the lakehouse. One query now reaches both, so teams stop stitching results together by hand.
 * *No new language to learn.* Anyone who knows SQL can read graph data. The connector handles filters, aggregates, `GROUP BY`, `HAVING`, `ORDER BY`, and joins that map to graph traversals.
-* *No copy pipeline is needed to query the graph.* Each `remote_query()` call reads the live graph. Materialize only when you need Genie, Catalog Explorer browsing, or heavy repeated scans.
+* *No copy pipeline is needed to query the graph.* Each `remote_query()` call reads the live graph.
 * *Access runs through Unity Catalog.* Neo4j credentials sit in a Databricks secret scope, and users reach the graph through a Unity Catalog connection. Grants apply to the whole connection, not to individual Neo4j labels.
 
 xref:why-neo4j-customers.adoc[Why it matters to Neo4j customers] covers the value from the graph team's side.
@@ -139,7 +113,7 @@ xref:why-neo4j-customers.adoc[Why it matters to Neo4j customers] covers the valu
 * User-authored derived-table subqueries such as `SELECT * FROM (...) alias` are not supported through the SQL surface.
 * Relationship property aggregation is not supported through the SQL surface.
 * Access control applies at the Unity Catalog connection level. Per-table permissions on individual Neo4j labels are not available.
-* Neo4j labels are not browsable as Unity Catalog tables. Catalog Explorer and Genie need the materialization or metadata sync patterns.
+* Neo4j labels are not browsable as Unity Catalog tables. The metadata sync pattern registers them as external metadata for discoverability.
 * On a warm cluster, `remote_query()` can reuse an earlier result and return 0 rows for a plain `GROUP BY` query. Adding `HAVING COUNT(*) > 0` avoids it. See xref:troubleshooting.adoc#group-by-returns-0-rows-on-warm-clusters[Troubleshooting].
 * Below Databricks Runtime 18.1 and Databricks SQL 2025.40, custom JDBC on UC compute and `remote_query()` rely on preview features that must be enabled in the workspace.
 
@@ -154,11 +128,8 @@ See xref:sql-reference.adoc[SQL Reference] for the full list of supported and un
 |Data analysts and SQL users
 |Graph data in plain SQL, with no Cypher to learn
 
-|Business users
-|Plain-English answers through Genie. Genie reads materialized Delta copies of the graph, not the live connection.
-
 |Data engineers
-|Fewer pipelines to build and maintain. Most questions can read the graph directly, and copies are made only where a tool needs them.
+|Fewer pipelines to build and maintain. Questions read the graph directly.
 
 |Platform and governance teams
 |Neo4j credentials in a Databricks secret scope and access granted on one Unity Catalog connection. Grants cover the whole connection, not individual labels.
@@ -207,7 +178,7 @@ Open `.env` and fill in your Unity Catalog target, the JDBC JAR path, the UC con
 
 === Getting Started Notebooks
 
-The `getting-started/` directory contains four notebooks that walk through the integration end to end.
+The `getting-started/` directory contains notebooks that walk through the integration end to end.
 
 [cols="1,3"]
 |===
@@ -221,9 +192,6 @@ The `getting-started/` directory contains four notebooks that walk through the i
 
 |https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/02-federated-queries.ipynb[`02-federated-queries.ipynb`]
 |Runs single-statement federated queries via `remote_query()`, joining Neo4j graph topology with Delta sensor time-series data in pure SQL
-
-|https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/03-materialized-tables.ipynb[`03-materialized-tables.ipynb`]
-|Materializes Neo4j node labels as managed Delta tables for unrestricted SQL and Genie access
 |===
 
 The Neo4j graph contains 20 aircraft, 160 sensors, and 800 flights. The 172,800 sensor readings live only in a Delta table, not in Neo4j. See xref:dataset-schema.adoc[Dataset Schema] for the graph labels, relationship types, Delta table, and CSV inventory.
@@ -234,14 +202,13 @@ The Neo4j graph contains 20 aircraft, 160 sensors, and 800 flights. The 172,800 
 
 These pages walk through the demonstration queries one at a time.
 
-*Prerequisite:* The first five walkthroughs read lakehouse tables that Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates. Run the getting-started notebooks first, then run that section before you follow the walkthroughs.
+*Prerequisite:* The walkthroughs read lakehouse tables that Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates. Run the getting-started notebooks first, then run that section before you follow the walkthroughs.
 
 * xref:01-verify-data-sources.adoc[Verify Data Sources]
 * xref:02-fleet-summary.adoc[Fleet Summary]
 * xref:03-sensor-maintenance-correlation.adoc[Sensor Health + Maintenance Correlation]
 * xref:04-flight-ops-engine-performance.adoc[Flight Operations + Engine Performance]
 * xref:05-fleet-health-dashboard.adoc[Fleet Health Dashboard]
-* xref:06-genie-natural-language.adoc[Natural Language Queries with Genie]
 
 === Use Cases
 
@@ -268,18 +235,9 @@ Once connected, Neo4j graph data such as flights, airports, maintenance events, 
 
 === Metadata Synchronization
 
-The JDBC connection registers credentials and a driver, but it does not expose Neo4j's schema as browsable UC objects. This project demonstrates two approaches to metadata synchronization:
+The JDBC connection registers credentials and a driver, but it does not expose Neo4j's schema as browsable UC objects. This project demonstrates External Metadata API registration, which records schema-level metadata for discoverability and lineage without copying Neo4j data.
 
-* Materialized Delta tables, which copy Neo4j labels and relationships into managed tables with Catalog Explorer, `INFORMATION_SCHEMA`, and SQL access.
-* External Metadata API registration, which records schema-level metadata for discoverability and lineage without copying Neo4j data.
-
-See xref:metadata-synchronization.adoc[Metadata Synchronization] and xref:materialization.adoc[Delta Materialization].
-
-=== Natural Language with Genie
-
-Neo4j data materialized as managed Delta tables becomes queryable through Databricks AI/BI Genie. Users ask plain-English questions, and Genie generates SQL across the materialized graph tables and Delta sensor tables. The LLM never sees Cypher and the user does not need to write SQL.
-
-See xref:06-genie-natural-language.adoc[Natural Language Queries with Genie].
+See xref:metadata-synchronization.adoc[Metadata Synchronization].
 
 == What First-Class Federation Could Unlock
 
@@ -288,7 +246,7 @@ The connector works today through Unity Catalog's custom JDBC connection. Offici
 * Foreign catalogs that expose Neo4j schema as a browsable three-level Unity Catalog namespace.
 * Table-level governance, data tagging, column lineage, and per-table audit logs.
 * Broader Databricks-managed query pushdown, with potential graph-aware join pushdown.
-* Genie and AI/BI dashboards querying Neo4j-backed foreign tables directly, without materialization as a prerequisite.
+* Genie and AI/BI dashboards querying Neo4j-backed foreign tables directly.
 * Native service principal and OAuth-oriented credential management.
 
 See xref:08-official-federation-catalog-governance.adoc[Catalog & Governance] and xref:09-official-federation-genie-analytics.adoc[Genie & AI/BI] for runnable examples of these capabilities. Those pages use Lakebase, which is already an official federated source, as a stand-in for Neo4j.

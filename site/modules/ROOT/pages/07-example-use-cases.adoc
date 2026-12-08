@@ -108,7 +108,7 @@ Analysts can prototype cross-system queries joining Neo4j graph data with lakeho
 
 * Aggregate query exploring graph metrics via `remote_query()` to assess whether relationship data from Neo4j adds predictive value to an existing lakehouse model
 * Filtered query pulling a subset of graph data for a specific business unit or time range, joined ad hoc with Delta tables to prototype a new dashboard
-* Cross-source query combining several `remote_query()` graph aggregates with lakehouse features to rapidly evaluate which Neo4j data is worth materializing long-term
+* Cross-source query combining several `remote_query()` graph aggregates with lakehouse features to rapidly evaluate which Neo4j data is worth building a pipeline for
 
 == Learn More
 

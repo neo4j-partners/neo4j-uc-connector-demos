@@ -37,8 +37,8 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 
 ### Project Layout
 
-- `getting-started/`: Tutorial: 4 ordered Databricks notebooks (load graph → connect → federate → materialize)
-- `advanced-patterns/`: In-depth notebooks: metadata sync (Delta + External API), advanced federated queries, performance diagnostics
+- `getting-started/`: Tutorial: 3 ordered Databricks notebooks (load graph → connect → federate)
+- `advanced-patterns/`: In-depth notebooks: metadata sync (External API), advanced federated queries, performance diagnostics
 - `validation/`: Programmatic Python scripts run as Databricks jobs (data load, connection validation, federated queries, metadata sync, advanced remote_query patterns)
 - `docs/`: Markdown reference documentation
 - `site/`: Antora documentation site (AsciiDoc, published to GitHub Pages)

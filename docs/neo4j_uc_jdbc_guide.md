@@ -309,7 +309,7 @@ These patterns **do not work** through UC JDBC:
 
 ### Alternative
 
-Model relationship metrics as node properties or materialized tables before querying through UC JDBC. In the property graph model, relationships carry their own properties (for example, `claimCount` on a relationship), but SQL has no concept of a join edge carrying data.
+Model relationship metrics as node properties before querying through UC JDBC. In the property graph model, relationships carry their own properties (for example, `claimCount` on a relationship), but SQL has no concept of a join edge carrying data.
 
 ---
 
@@ -411,7 +411,6 @@ df = query_neo4j("SELECT COUNT(*) AS cnt FROM Flight")
 | GROUP BY / HAVING analytics | UC JDBC via `remote_query()` | UC Volume (`java_dependencies`) |
 | Graph traversal counts | UC JDBC via `remote_query()` with NATURAL JOIN | UC Volume (`java_dependencies`) |
 | Cross-source SQL joins with Delta (single statement) | UC JDBC via `remote_query()` | UC Volume (`java_dependencies`) |
-| Genie / AI/BI Dashboards | Materialized Delta tables (loaded via `remote_query()`) | UC Volume (`java_dependencies`) |
 | PySpark-driven transformations between read and join | UC JDBC via DataFrame API | UC Volume (`java_dependencies`) |
 | Row-level data access | UC JDBC via `remote_query()` | UC Volume (`java_dependencies`) |
 | Complex Cypher queries (variable-length paths, OPTIONAL MATCH) | Outside this UC JDBC SQL demo | N/A |
@@ -437,7 +436,7 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 
 **Cause:** The query uses a pattern the UC SQL surface does not support. Examples are relationship property aggregation and user-written derived-table subqueries.
 
-**Fix:** Rewrite the query into the supported UC JDBC SQL surface, or materialize the needed relationship metrics first.
+**Fix:** Rewrite the query into the supported UC JDBC SQL surface, or model the needed relationship metrics as node properties first.
 
 ### "No column has been read prior to this call" / NullType errors
 
@@ -467,4 +466,3 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 |------|-------------|
 | `getting-started/01-neo4j-uc-connection-setup.ipynb` | Create the UC JDBC connection and run basic SQL queries |
 | `getting-started/02-federated-queries.ipynb` | Federated queries joining Neo4j graph topology with Delta |
-| `getting-started/03-materialized-tables.ipynb` | Materialize Neo4j node labels as managed Delta tables |

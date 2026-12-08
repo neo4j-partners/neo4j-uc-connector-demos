@@ -1,8 +1,7 @@
 # Extra regression coverage job.
 #
-# Runs the run_extra_*.py scripts: broader connection smoke checks, federated
-# regression patterns, and Delta-table materialization of all discovered Neo4j
-# labels and relationships. Deploy and run it from validation/ with
+# Runs the run_extra_*.py scripts: broader connection smoke checks and federated
+# regression patterns. Deploy and run it from validation/ with
 # `uv run python validate.py extras`.
 resources:
   jobs:
@@ -23,12 +22,4 @@ resources:
           existing_cluster_id: ${var.cluster_id}
           spark_python_task:
             python_file: ../validation/scripts/run_extra_federated_regression.py
-            parameters: ${var.script_params}
-
-        - task_key: metadata_sync_tables
-          depends_on:
-            - task_key: connection_smoke
-          existing_cluster_id: ${var.cluster_id}
-          spark_python_task:
-            python_file: ../validation/scripts/run_extra_metadata_sync_tables.py
             parameters: ${var.script_params}

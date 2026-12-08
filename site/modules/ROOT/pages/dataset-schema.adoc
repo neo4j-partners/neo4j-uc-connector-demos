@@ -93,7 +93,7 @@ In the JDBC SQL-to-Cypher translator, relationship types become the middle "tabl
 
 == Delta Table: sensor_readings
 
-Sensor time-series data is not stored in Neo4j. It lives as a Delta table in the Unity Catalog schema alongside the materialized graph tables and is the primary join target in the federated analytics queries.
+Sensor time-series data is not stored in Neo4j. It lives as a Delta table in the Unity Catalog schema and is the primary join target in the federated analytics queries.
 
 [cols="2,1,4"]
 |===

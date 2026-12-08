@@ -17,7 +17,7 @@ This provides:
 - **Lineage readiness:** Downstream Databricks assets can reference or relate to
   external graph entities in Unity Catalog's governance model.
 - **No data copy:** External Metadata registration records schema-level facts
-  only. It does not materialize, duplicate, or move Neo4j data.
+  only. It does not duplicate or move Neo4j data.
 - **Common catalog plane:** Teams using Unity Catalog as their governed
   inventory can see lakehouse tables and external graph entities in one place.
 
@@ -56,11 +56,11 @@ This is distinct from what the existing JDBC connection provides. The JDBC conne
 
 | Aspect | JDBC Connection | Metadata Sync |
 |--------|--------------------------|----------------------|
-| What's registered in UC | A `CONNECTION` object only | External metadata objects for each label and relationship type. Materialized labels also become Delta tables. |
-| Schema browsing in Catalog Explorer | No | Only for labels materialized as Delta tables |
-| Access control granularity | Connection-level only | Connection-level only for live Neo4j data. Materialized Delta copies support table-level and column-level grants. |
-| Lineage tracking | No | Registration only. Lineage edges must be added through the External Lineage API. Materialized Delta copies get automatic lineage. |
-| Query model | `remote_query('neo4j_connection', ...)` or `spark.read.format('jdbc').option('databricks.connection', ...)` | `SELECT * FROM neo4j_metadata.nodes.aircraft` when labels are materialized as Delta tables (Approach 3) |
+| What's registered in UC | A `CONNECTION` object only | External metadata objects for each label and relationship type |
+| Schema browsing in Catalog Explorer | No | No. External metadata objects are listed through the REST API, not as tables |
+| Access control granularity | Connection-level only | Connection-level only for live Neo4j data |
+| Lineage tracking | No | Registration only. Lineage edges must be added through the External Lineage API. |
+| Query model | `remote_query('neo4j_connection', ...)` or `spark.read.format('jdbc').option('databricks.connection', ...)` | Unchanged. Queries still run through the JDBC connection |
 
 ---
 
@@ -255,7 +255,7 @@ This works when the submitting user is a metastore admin or holds sufficient inh
 
 ### Using the metadata DAB job
 
-The `metadata` Databricks Asset Bundle job automates this. Its first task (`grant_external_metadata`) runs `validation/scripts/grant_external_metadata.py` on the configured cluster, then the materialization and External Metadata API tasks run in parallel:
+The `metadata` Databricks Asset Bundle job automates this. Its first task (`grant_external_metadata`) runs `validation/scripts/grant_external_metadata.py` on the configured cluster, then the External Metadata API task runs:
 
 ```bash
 cd validation
@@ -280,7 +280,7 @@ uv run python validate.py metadata --skip-deploy
 
 ## Implementation Approaches
 
-There are three approaches to register Neo4j metadata in Unity Catalog, each with different tradeoffs. This repo includes working notebooks for Approach 2 and Approach 3. Approach 1 is described for reference and is not implemented in this repo.
+There are two approaches to register Neo4j metadata in Unity Catalog, each with different tradeoffs. This repo includes a working notebook for Approach 2. Approach 1 is described for reference and is not implemented in this repo.
 
 ### Approach 1: UC Tables API (Register as External Tables)
 
@@ -381,36 +381,6 @@ Register Neo4j objects as external metadata entries, designed for systems outsid
 - Public Preview; API may change
 - No direct query routing to Neo4j
 
-### Approach 3: Materialized Delta Tables (Data Copy)
-
-Read data through the UC JDBC connection and write it as managed Delta tables in UC. Metadata is registered automatically when `saveAsTable()` runs.
-
-```python
-# Read from Neo4j through the UC JDBC connection
-df = (spark.read.format("jdbc")
-      .option("databricks.connection", "sample_neo4j_jdbc_connection")
-      .option("customSchema", "aircraftId STRING, model STRING, manufacturer STRING")
-      .option("query", "SELECT aircraftId, model, manufacturer FROM Aircraft")
-      .load())
-
-# Write to UC as a managed Delta table; schema is registered automatically
-df.write.format("delta").mode("overwrite").saveAsTable("neo4j_metadata.nodes.aircraft")
-```
-
-**Pros:**
-- Full UC integration: tables, columns, types, statistics, lineage all work automatically
-- Data is queryable via standard SQL (`SELECT * FROM neo4j_metadata.nodes.aircraft`)
-- Delta features (time travel, ACID transactions, optimization) apply
-- No custom sync code for metadata; schema is inferred from the DataFrame
-- Uses the same UC JDBC connection as federation, so the metadata sync follows the same connector path as the query notebooks
-
-**Cons:**
-- Copies data; not a live view of Neo4j
-- Requires scheduled refresh jobs to keep data current
-- Storage cost for duplicated data
-- `customSchema` is needed per query to avoid `NullType` inference on JDBC reads
-- Loses graph structure; traversals require SQL JOINs
-
 ---
 
 ## Sync Pipeline Architecture
@@ -440,8 +410,6 @@ A sync pipeline registers Neo4j metadata in Unity Catalog. Queries continue to r
     │  1. Introspect Neo4j │
     │  2. Map to UC schema │
     │  3. Register via API │
-    │  4. Optionally       │
-    │     materialize data │
     └──────────┬──────────┘
                │
     ┌──────────┴──────────┐
@@ -460,8 +428,7 @@ A sync pipeline registers Neo4j metadata in Unity Catalog. Queries continue to r
 1. **Introspect Neo4j schema**: Call `db.schema.nodeTypeProperties()` and `db.schema.relTypeProperties()` with the Neo4j Python driver. The metadata sync notebook and validation script use this path. Running these procedures through `remote_query()` with the `FORCE_CYPHER` hint is untested in this repo.
 2. **Map to UC model**: Convert labels → tables, properties → columns, Neo4j types → UC types
 3. **Register metadata in UC**: Use Tables REST API or External Metadata API
-4. **Optionally materialize data**: Write high-value labels as Delta tables for SQL querying
-5. **Schedule periodic sync**: Run as a Databricks job to detect schema changes
+4. **Schedule periodic sync**: Run as a Databricks job to detect schema changes
 
 ### Example: Sync Pipeline Steps in Python
 
@@ -597,17 +564,14 @@ GET /api/2.0/lineage-tracking/external-metadata
 
 3. **Registered metadata is a snapshot.** Neo4j schemas change as data is written, because new labels and properties appear without a schema migration. Re-run the sync job on demand or on a schedule to pick up changes.
 
-4. **Materializing every label can be impractical for large graphs.** Choose which labels and relationship types to copy as Delta tables. Register the rest as metadata only.
-
 ---
 
 ## Related Notebooks
 
-Two notebooks implement Approach 2 and Approach 3:
+One notebook implements Approach 2:
 
 | Notebook | Implements | What It Does |
 |----------|-----------|--------------|
-| [`getting-started/03-materialized-tables.ipynb`](../getting-started/03-materialized-tables.ipynb) | Approach 3 (Materialized Delta Tables) | Reads each Neo4j node label through the UC JDBC connection and writes it as a managed Delta table, then queries `INFORMATION_SCHEMA` to confirm UC has registered the schema automatically. Uses the same JDBC path as federation. |
 | [`05_metadata_sync_external_api.ipynb`](../advanced-patterns/05_metadata_sync_external_api.ipynb) | Approach 2 (External Metadata API) | Discovers the Neo4j schema, then registers each node label and relationship type via the [External Metadata REST API](https://docs.databricks.com/api/workspace/externalmetadata). No data is copied; this is metadata-only registration for discoverability and lineage. Encodes Neo4j property types in the metadata properties map. Includes optional cleanup to delete registered objects. |
 
 ---

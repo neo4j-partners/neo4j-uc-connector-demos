@@ -19,8 +19,6 @@ The `advanced-patterns/` notebooks build on the four-step tutorial in `getting-s
 |Probes latency and throughput characteristics of the federation paths
 |===
 
-For the materialization pattern, see xref:materialization.adoc[Delta Materialization] and the tutorial notebook `getting-started/03-materialized-tables.ipynb`.
-
 == Cluster Requirements
 
 [cols="1,1,1,1"]

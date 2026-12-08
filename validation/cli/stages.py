@@ -46,11 +46,6 @@ STAGES: dict[str, JobSpec] = {
         job="stage_federated",
         description="Run getting-started live remote_query() federated queries.",
     ),
-    "materialized": JobSpec(
-        name="materialized",
-        job="stage_materialized",
-        description="Materialize Neo4j data to Delta and validate Delta SQL.",
-    ),
     "metadata-api": JobSpec(
         name="metadata-api",
         job="stage_metadata_api",
@@ -70,11 +65,6 @@ STAGES: dict[str, JobSpec] = {
         name="federated-extra",
         job="stage_federated_extra",
         description="Run broader federated regression checks.",
-    ),
-    "metadata-tables": JobSpec(
-        name="metadata-tables",
-        job="stage_metadata_tables",
-        description="Materialize discovered Neo4j labels and relationships as Delta.",
     ),
     "metadata-grant": JobSpec(
         name="metadata-grant",

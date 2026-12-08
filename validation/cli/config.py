@@ -25,9 +25,6 @@ ENV_TO_VAR: dict[str, str] = {
     "NEO4J_DATABASE": "neo4j_database",
     "DATABRICKS_CLUSTER_ID": "cluster_id",
     "LAKEHOUSE_SCHEMA": "lakehouse_schema",
-    "METADATA_CATALOG": "metadata_catalog",
-    "NODES_SCHEMA": "nodes_schema",
-    "RELATIONSHIPS_SCHEMA": "relationships_schema",
     "METADATA_GRANT_PRINCIPAL": "metadata_grant_principal",
 }
 

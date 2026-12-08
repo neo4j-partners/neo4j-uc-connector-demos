@@ -3,10 +3,7 @@
 
 The UC JDBC connection registers credentials and a driver, but it does not make Neo4j labels, relationship types, and properties browsable as Unity Catalog objects. Metadata synchronization fills that gap.
 
-This project demonstrates two complementary approaches:
-
-* Materialized Delta tables, which copy Neo4j data into managed tables and make the schema available through Catalog Explorer, `INFORMATION_SCHEMA`, SQL, Genie, and dashboards.
-* External Metadata API registration, which records Neo4j schema-level facts in Unity Catalog without copying graph data.
+This project demonstrates External Metadata API registration, which records Neo4j schema-level facts in Unity Catalog without copying graph data.
 
 == What External Metadata Sync Proves
 
@@ -107,7 +104,7 @@ SHOW INDEXES YIELD *
 
 External metadata registration requires `CREATE_EXTERNAL_METADATA` on the metastore. Without it, the API returns `PERMISSION_DENIED`.
 
-The validation workflow automates the grant as the first task of the `metadata` DAB job. Running the full metadata validation issues the grant and then runs both metadata paths:
+The validation workflow automates the grant as the first task of the `metadata` DAB job. Running the full metadata validation issues the grant and then runs the External Metadata API registration:
 
 [source,bash]
 ----
@@ -122,9 +119,6 @@ The grant task requires `DATABRICKS_CLUSTER_ID` because the privilege is issued 
 [cols="1,2"]
 |===
 |Approach |Use When
-
-|Delta materialization
-|Users need SQL access, Genie, dashboards, `INFORMATION_SCHEMA`, or table data in Unity Catalog
 
 |External Metadata API
 |Users need discoverability, catalog inventory, schema documentation, and lineage-oriented metadata without a data copy

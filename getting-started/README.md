@@ -2,39 +2,36 @@
 
 An aircraft operations graph stores which aircraft have which sensors, how systems are connected, and which flights experienced delays. A lakehouse stores the actual sensor telemetry: 172,800 hourly readings from 160 sensors over 45 days. An analyst needs both in the same query: traverse graph topology in Neo4j to find relevant sensors, then join against the time-series readings in Delta. Neither system can answer that question alone.
 
-These four notebooks walk through the integration pattern that connects Neo4j to Databricks through Unity Catalog's JDBC support. The connector translates SQL to Cypher automatically, so Spark treats Neo4j labels like tables. The progression moves from loading the graph, to validating the connection, to running federated queries across both systems, to materializing graph data as Delta tables where standard SQL and Genie can reach it.
+These notebooks walk through the integration pattern that connects Neo4j to Databricks through Unity Catalog's JDBC support. The connector translates SQL to Cypher automatically, so Spark treats Neo4j labels like tables. The progression moves from loading the graph, to validating the connection, to running federated queries across both systems.
 
 ## Architecture
 
 ```
-                        ┌─────────────────────────┐
-                        │   Spark SQL / Genie      │
-                        └────────┬────────────────┘
-                                 │
-                 ┌───────────────┼───────────────┐
-                 │               │               │
-                 ▼               ▼               ▼
-          ┌────────────┐  ┌───────────┐  ┌─────────────────┐
-          │ Delta      │  │ UC JDBC   │  │ Materialized    │
-          │ Tables     │  │ Connection│  │ Delta Tables    │
-          │            │  │           │  │ (from Neo4j)    │
-          │ sensor_    │  │ SQL→Cypher│  │                 │
-          │ readings   │  │ translation│ │ neo4j_aircraft  │
-          │            │  │           │  │ neo4j_sensors   │
-          └────────────┘  └─────┬─────┘  │ neo4j_flights   │
-                                │        │ neo4j_delays    │
-                                │        └────────┬────────┘
-                                │                 │
-                                ▼          periodic refresh
-                        ┌──────────────┐          │
-                        │  Neo4j Aura  │◄─────────┘
-                        │              │
-                        │  Aircraft    │
-                        │  System      │
-                        │  Sensor      │
-                        │  Flight      │
-                        │  Delay       │
-                        └──────────────┘
+                  ┌─────────────────────────┐
+                  │        Spark SQL        │
+                  └────────────┬────────────┘
+                               │
+                 ┌─────────────┴─────────────┐
+                 │                           │
+                 ▼                           ▼
+          ┌────────────┐              ┌────────────┐
+          │ Delta      │              │ UC JDBC    │
+          │ Tables     │              │ Connection │
+          │            │              │            │
+          │ sensor_    │              │ SQL→Cypher │
+          │ readings   │              │ translation│
+          └────────────┘              └─────┬──────┘
+                                            │
+                                            ▼
+                                    ┌──────────────┐
+                                    │  Neo4j Aura  │
+                                    │              │
+                                    │  Aircraft    │
+                                    │  System      │
+                                    │  Sensor      │
+                                    │  Flight      │
+                                    │  Delay       │
+                                    └──────────────┘
 ```
 
 ## Data Model
@@ -68,15 +65,11 @@ Run this once before the other notebooks.
 
 Creates the Unity Catalog JDBC connection that downstream notebooks use for federation. Validates it with a trivial `remote_query()` call, then runs three basic queries against Neo4j (two `COUNT(*)` queries and a `GROUP BY` aggregate) to confirm SQL-to-Cypher translation works end to end.
 
-The UC JDBC connection created here is reused by notebooks 02 and 03.
+The UC JDBC connection created here is reused by notebook 02.
 
 ### 02: Federated Queries
 
 Runs three single-statement federated queries via `remote_query()`. Each `spark.sql()` call embeds a `remote_query()` against the Neo4j JDBC connection and joins the result with Delta tables in pure SQL. No client-side DataFrame join is needed. Query 1 joins Neo4j graph topology (Aircraft → System → Sensor via NATURAL JOIN, translated to Cypher) with Delta sensor statistics. Query 2 combines Neo4j maintenance event counts with Delta sensor averages per aircraft. Query 3 runs pure Neo4j graph analytics on flight operations and delay causes. This notebook also creates the `sensor_readings` Delta table in its setup section.
-
-### 03: Materialized Tables
-
-Reads all Neo4j node labels via `remote_query()` and writes them as managed Delta tables in Unity Catalog. Once materialized, the data supports full Spark SQL, including GROUP BY, ORDER BY, WHERE, aggregations, DISTINCT, and multi-table JOINs. Queries need no JDBC or `remote_query()` at query time. Four analytical queries then join the materialized graph tables with `sensor_readings` in pure SQL.
 
 ## Setup
 
@@ -205,12 +198,11 @@ For the full reference on connection setup, query patterns, and troubleshooting,
 5. Run `00-load-graph.ipynb` to load the aircraft graph into Neo4j.
 6. Run `01-neo4j-uc-connection-setup.ipynb` to create the UC JDBC connection and validate it with `remote_query()`.
 7. Run `02-federated-queries.ipynb` for live federated queries (this notebook also creates the `sensor_readings` Delta table in its setup section).
-8. Run `03-materialized-tables.ipynb` to materialize graph data as Delta tables.
 
 ## Tradeoffs
 
-**Live `remote_query()` vs. materialized tables.** Notebook 02 calls Neo4j on every read via `remote_query()`, so results reflect the current graph state. The inner SQL is limited to what the connector's SQL-to-Cypher translator supports (aggregates, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, NATURAL JOIN traversals). Materialized tables in notebook 03 support unrestricted Spark SQL but show a snapshot that must be refreshed.
+**Live `remote_query()`.** Notebook 02 calls Neo4j on every read via `remote_query()`, so results reflect the current graph state. The inner SQL is limited to what the connector's SQL-to-Cypher translator supports (aggregates, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, NATURAL JOIN traversals).
 
-**camelCase properties.** Neo4j best practice uses camelCase for property names (`aircraftId`, `sensorId`, `flightId`). Graph properties and materialized Delta tables in these notebooks follow that convention. Raw CSV import headers may use snake_case, but the notebooks normalize them when creating Delta tables.
+**camelCase properties.** Neo4j best practice uses camelCase for property names (`aircraftId`, `sensorId`, `flightId`). Graph properties and Delta tables in these notebooks follow that convention. Raw CSV import headers may use snake_case, but the notebooks normalize them when creating Delta tables.
 
-**Data volume.** The dataset uses 20 aircraft and 172,800 sensor readings, small enough for quick iteration. The same patterns apply to larger graphs, though materialization becomes more important as graph size and query latency grow.
+**Data volume.** The dataset uses 20 aircraft and 172,800 sensor readings, small enough for quick iteration. The same patterns apply to larger graphs.

@@ -36,9 +36,6 @@ uv run python validate.py run
 |`run_02_federated_queries.py`
 |Runs the live federated query sections from the getting-started tutorial
 
-|`run_03_materialized_tables.py`
-|Materializes `neo4j_*` Delta tables and validates SQL/federated queries
-
 |`run_05_metadata_sync_external_api.py`
 |Registers Neo4j schema through the External Metadata API
 
@@ -66,9 +63,6 @@ uv run python validate.py extras
 
 |`run_extra_federated_regression.py`
 |Runs federated query regression checks beyond the getting-started notebook coverage
-
-|`run_extra_metadata_sync_tables.py`
-|Discovers and materializes all Neo4j labels and relationships as Delta tables
 |===
 
 == First-Time Setup
@@ -108,12 +102,9 @@ uv run python validate.py run --target prod
 
 == Metadata Validation
 
-The metadata suite has two paths:
+The metadata suite runs `run_05_metadata_sync_external_api.py`, which registers discovered Neo4j schema as Unity Catalog External Metadata entries.
 
-* `run_extra_metadata_sync_tables.py` materializes discovered Neo4j labels and relationship types as Delta tables.
-* `run_05_metadata_sync_external_api.py` registers discovered Neo4j schema as Unity Catalog External Metadata entries.
-
-The External Metadata API path requires `CREATE_EXTERNAL_METADATA` on the metastore. The `metadata` DAB job handles this automatically: its first task issues the grant, then both metadata paths run.
+The External Metadata API path requires `CREATE_EXTERNAL_METADATA` on the metastore. The `metadata` DAB job handles this automatically: its first task issues the grant, then the registration runs.
 
 [source,bash]
 ----

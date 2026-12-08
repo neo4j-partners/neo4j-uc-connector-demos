@@ -43,7 +43,7 @@ The inner query reads like SQL, but each `NATURAL JOIN` on a relationship name b
 - **No copy pipelines.** Data stays where it lives. Each query reads the live graph, so results are always current. There are no nightly sync jobs to build, monitor, or fix.
 - **One set of controls.** Neo4j access goes through a Unity Catalog connection. It uses the same secrets, permissions, and audit tools as the rest of the lakehouse.
 - **Each engine does what it does best.** Graph traversals and graph aggregates run inside Neo4j, and only the summarized rows travel back. Large scans and time-series math run on Delta.
-- **Works in the tools people already use.** Results show up in notebooks, the SQL editor, and AI/BI dashboards. Once graph data is materialized as Delta tables, Genie can answer plain-English questions over it.
+- **Works in the tools people already use.** Results show up in notebooks, the SQL editor, and AI/BI dashboards.
 
 ---
 
@@ -53,7 +53,6 @@ The inner query reads like SQL, but each `NATURAL JOIN` on a relationship name b
 |----------|---------------|
 | Data analysts and SQL users | Graph data in plain SQL, with no Cypher to learn |
 | BI and dashboard builders | Graph-based metrics next to lakehouse KPIs in AI/BI dashboards |
-| Business users | Plain-English answers through Genie over materialized graph tables |
 | Data engineers | Fewer pipelines to build and maintain, since most questions can read the graph directly |
 | Data scientists and ML engineers | Graph features, such as connections and hierarchy depth, joined with training data in a notebook |
 | Platform and governance teams | One control point for Neo4j credentials, permissions, and audit inside Unity Catalog |
@@ -88,19 +87,17 @@ This repo holds the demos, notebooks, validation jobs, and docs for the connecto
 
 | Folder | What is inside |
 |--------|----------------|
-| [`getting-started/`](./getting-started/README.md) | Four notebooks that load a sample graph, connect it to Databricks, run federated queries, and materialize graph data as Delta tables |
+| [`getting-started/`](./getting-started/README.md) | Notebooks that load a sample graph, connect it to Databricks, and run federated queries |
 | [`advanced-patterns/`](./advanced-patterns/README.md) | Metadata sync through the UC External Metadata API, more `remote_query()` patterns, and performance diagnostics |
 | [`validation/`](./validation/README.md) | The same flows as automated Databricks jobs, deployed with a Databricks Asset Bundle for end-to-end testing |
 | [`docs/`](./docs) | Reference guides for setup, SQL support, and metadata sync |
 | [`site/`](./site) | Source for the [documentation site](https://neo4j-partners.github.io/neo4j-uc-connector-demos) |
 
-The demos cover five patterns:
+The demos cover three patterns:
 
 - **SQL access to Neo4j.** Query the graph with plain SQL through a Unity Catalog connection.
 - **Federated queries.** Join Neo4j results with Delta tables in a single SQL statement, with no ETL pipelines.
-- **Materialized Delta tables.** Copy Neo4j node labels into managed Delta tables when you need full SQL, `INFORMATION_SCHEMA`, or Genie access.
 - **Metadata synchronization.** Make the Neo4j schema browsable in Catalog Explorer.
-- **Natural language through Genie.** Ask plain-English questions across graph and lakehouse data.
 
 All queries shown in this repo ran on a live Databricks cluster running Runtime 17.3 LTS connected to Neo4j Aura. The output is real, not mocked.
 
@@ -165,7 +162,6 @@ All queries shown in this repo ran on a live Databricks cluster running Runtime 
    | `00-load-graph.ipynb` | Loads the aircraft digital twin dataset into Neo4j |
    | `01-neo4j-uc-connection-setup.ipynb` | Creates the UC connection and runs basic SQL queries against Neo4j |
    | `02-federated-queries.ipynb` | Joins Neo4j graph data with Delta sensor readings in single SQL statements |
-   | `03-materialized-tables.ipynb` | Copies Neo4j node labels into managed Delta tables for full SQL and Genie access |
 
    The dataset has 20 aircraft, 160 sensors, and 800 flights in Neo4j. Its 172,800 sensor readings live in a Delta table.
 
@@ -178,7 +174,7 @@ For cluster details and a full walkthrough, see [getting-started/README.md](./ge
 - **Read only.** The connector reads from Neo4j. It does not write to the graph.
 - **Some SQL is not supported.** User-written derived-table subqueries, such as `SELECT * FROM (...) alias`, are not supported. Aggregating relationship properties is also not supported. See the [SQL support reference](./docs/neo4j_uc_jdbc_guide.md#supported-query-patterns).
 - **Access control is per connection.** Unity Catalog grants apply to the whole Neo4j connection, not to individual node labels.
-- **Neo4j tables are not browsable by default.** The connection does not list Neo4j labels as Unity Catalog tables. Catalog Explorer and Genie need the materialization or metadata sync patterns shown in this repo.
+- **Neo4j tables are not browsable by default.** The connection does not list Neo4j labels as Unity Catalog tables. The metadata sync pattern shown in this repo registers them as external metadata for discoverability.
 - **Preview features.** The connection relies on Databricks features that are in preview.
 
 ---
@@ -195,11 +191,11 @@ This repo is licensed under the [Apache License 2.0](./LICENSE).
 
 The connector works today through a Unity Catalog custom JDBC connection. A possible next step is for Neo4j to become a native Lakehouse Federation source. This is a possible future direction, not a current feature or a Databricks commitment. Native support could add:
 
-- **A foreign catalog.** The full Neo4j schema would appear in Unity Catalog as browsable tables next to Delta tables, with no materialization or metadata sync jobs.
+- **A foreign catalog.** The full Neo4j schema would appear in Unity Catalog as browsable tables next to Delta tables, with no metadata sync jobs.
 - **Table-level governance.** Grants, tags, and classification would apply to individual Neo4j-backed tables.
 - **Lineage and audit.** Queries would show up in `system.access.audit`, with column-level lineage across notebooks, jobs, and dashboards.
 - **Broader query pushdown.** Databricks would manage filter, projection, aggregate, and sort pushdown. Joins might be pushed down as graph traversals.
-- **Genie and AI/BI dashboards on live graph data.** Neither would need materialized tables first.
+- **Genie and AI/BI dashboards on live graph data.** Both could query Neo4j-backed tables directly.
 - **Service principal support.** Today the connection supports a stored username and password, plus OAuth Machine-to-Machine in Beta.
 
 For the full breakdown, see [docs/neo4j-official-data-source-unlock.md](./docs/neo4j-official-data-source-unlock.md).

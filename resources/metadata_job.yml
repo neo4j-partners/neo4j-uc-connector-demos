@@ -1,9 +1,8 @@
 # Metadata sync job.
 #
-# Grants CREATE_EXTERNAL_METADATA, then runs both metadata sync paths:
-# materializing Neo4j labels and relationships as Delta tables, and registering
-# them through the External Metadata API. Deploy and run it from validation/
-# with `uv run python validate.py metadata`.
+# Grants CREATE_EXTERNAL_METADATA, then registers Neo4j labels and
+# relationships through the External Metadata API. Deploy and run it from
+# validation/ with `uv run python validate.py metadata`.
 resources:
   jobs:
     metadata:
@@ -17,14 +16,6 @@ resources:
             python_file: ../validation/scripts/grant_external_metadata.py
             parameters:
               - ${var.metadata_grant_principal}
-
-        - task_key: materialize_tables
-          depends_on:
-            - task_key: grant_external_metadata
-          existing_cluster_id: ${var.cluster_id}
-          spark_python_task:
-            python_file: ../validation/scripts/run_extra_metadata_sync_tables.py
-            parameters: ${var.script_params}
 
         - task_key: external_api
           depends_on:

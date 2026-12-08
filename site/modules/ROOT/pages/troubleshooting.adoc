@@ -48,37 +48,6 @@ Column names in `customSchema` must match the aliases in the SQL query exactly. 
 
 `remote_query()` handles schema inference internally and does not require `customSchema`.
 
-== CHAR(0) Error During Delta Materialization
-
-*Error:* `Parquet column can not be converted` or a CHAR type error (exact message varies by Databricks runtime)
-
-When JDBC reads string properties from Neo4j, some columns arrive with JDBC type `CHAR(0)` rather than `VARCHAR` or `STRING`. Delta Lake cannot write `CHAR(0)` columns. The error surfaces when calling `df.write.format("delta")`, not during the Neo4j read.
-
-Cast all columns to `STRING` before writing:
-
-[source,python]
-----
-from pyspark.sql.types import StringType
-
-df = read_neo4j(spark, cfg,
-    custom_schema="aircraftId STRING, tail_number STRING, model STRING, manufacturer STRING, operator STRING",
-    query="SELECT aircraftId, tail_number, model, manufacturer, operator FROM Aircraft",
-)
-
-# Cast every column before writing to Delta
-for col_name in df.columns:
-    df = df.withColumn(col_name, df[col_name].cast(StringType()))
-
-df.write.format("delta") \
-    .mode("overwrite") \
-    .option("overwriteSchema", "true") \
-    .saveAsTable(f"{schema}.neo4j_aircraft")
-----
-
-Casting everything to `STRING` is safe for node tables whose properties are string-dominant. Columns explicitly typed as `LONG` or `DOUBLE` in `customSchema` are not affected by the `CHAR(0)` issue, but the blanket cast is easier to maintain than tracking which columns are affected per table.
-
-For the full materialization workflow including all node tables, see xref:materialization.adoc[Delta Materialization].
-
 == LIKE Pattern Matching in remote_query()
 
 *Pattern:* `WHERE col LIKE 'prefix%'` inside `remote_query()`

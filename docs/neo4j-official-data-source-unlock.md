@@ -7,7 +7,7 @@ Today the Neo4j Unity Catalog Connector works through Unity Catalog's custom JDB
 ## Catalog-Level Integration
 
 - **Foreign catalog creation**: `CREATE FOREIGN CATALOG neo4j_graph USING CONNECTION neo4j_conn` would register the Neo4j database as a browsable three-level namespace (`catalog.schema.table`) in Unity Catalog, making graph data discoverable alongside Delta tables
-- **Automatic metadata sync**: Node labels and relationship types would appear as tables in Catalog Explorer without manual materialization or External Metadata API registration. Unity Catalog auto-refreshes metadata on query. Manual `REFRESH FOREIGN CATALOG` is also available.
+- **Automatic metadata sync**: Node labels and relationship types would appear as tables in Catalog Explorer without manual External Metadata API registration. Unity Catalog auto-refreshes metadata on query. Manual `REFRESH FOREIGN CATALOG` is also available.
 - **Workspace binding**: Foreign catalogs can be bound to specific workspaces, enabling multi-workspace isolation within a single metastore
 
 ## Governance and Access Control
@@ -44,9 +44,8 @@ Today, achieving equivalent functionality requires:
 
 - A custom shaded JDBC JAR with SPI-based translator pipeline
 - SafeSpark JVM sandbox tuning (`jvm.maxMetaspace.mib`, `jvm.xmx.mib`, `size.default.mib`)
-- Manual metadata sync via materialization jobs or the External Metadata API
+- Manual metadata sync via the External Metadata API
 - Connection-level-only access control (no per-table permissions)
-- Materialized Delta tables as a prerequisite for Genie and full SQL support
 - Databricks preview features enabled (Custom JDBC on UC Compute, `remote_query` TVF)
 - Credentials stored in the connection options as a username and password or as OAuth Machine-to-Machine settings. Unity Catalog credentials and service credentials are not supported.
 

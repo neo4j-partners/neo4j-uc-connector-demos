@@ -37,7 +37,6 @@ in `getting-started/` and `advanced-patterns/`.
 | `run_00_load_graph.py` | Matches `getting-started/00-load-graph.ipynb`: loads the aircraft graph into Neo4j from CSV in a UC Volume |
 | `run_01_connection_setup.py` | Matches `getting-started/01-neo4j-uc-connection-setup.ipynb`: creates the UC JDBC connection and validates `remote_query()` |
 | `run_02_federated_queries.py` | Matches `getting-started/02-federated-queries.ipynb`: creates `sensor_readings` and runs the three live `remote_query()` federated sections |
-| `run_03_materialized_tables.py` | Matches `getting-started/03-materialized-tables.ipynb`: materializes `neo4j_*` Delta tables from `remote_query()` and validates SQL/federated queries |
 | `run_05_metadata_sync_external_api.py` | Matches `advanced-patterns/05_metadata_sync_external_api.ipynb`: registers Neo4j schema through the External Metadata API |
 | `run_06_new_federated_queries.py` | Matches `advanced-patterns/06_new_federated_queries.ipynb`: validates advanced `remote_query()` SQL and Delta joins |
 
@@ -51,7 +50,7 @@ Use `stage` when debugging one validation script at a time:
 ```bash
 uv run python validate.py stage connection
 uv run python validate.py stage federated --skip-deploy
-uv run python validate.py stage materialized --dry-run
+uv run python validate.py stage metadata-api --dry-run
 ```
 
 The stage jobs live in `resources/stage_jobs.yml`. They are single-task DAB
@@ -62,12 +61,10 @@ jobs, so each command runs exactly one validation script.
 | `load-graph` | `run_00_load_graph.py` | Uploaded CSV files and secrets |
 | `connection` | `run_01_connection_setup.py` | `load-graph` has populated Neo4j |
 | `federated` | `run_02_federated_queries.py` | `connection` has created the UC connection |
-| `materialized` | `run_03_materialized_tables.py` | `connection` has created the UC connection |
 | `metadata-api` | `run_05_metadata_sync_external_api.py` | UC connection plus `CREATE_EXTERNAL_METADATA` |
 | `advanced-federated` | `run_06_new_federated_queries.py` | `connection` has created helper Delta tables |
 | `connection-smoke` | `run_extra_connection_smoke.py` | Secrets and connector JAR are configured |
 | `federated-extra` | `run_extra_federated_regression.py` | UC connection and helper Delta tables exist |
-| `metadata-tables` | `run_extra_metadata_sync_tables.py` | UC connection exists |
 | `metadata-grant` | `grant_external_metadata.py` | `DATABRICKS_CLUSTER_ID` is configured |
 
 The full-suite commands still run the multi-task jobs:
@@ -90,7 +87,6 @@ uv run python validate.py extras
 |--------|---------|
 | `run_extra_connection_smoke.py` | Broader connection checks across Python driver, UC connection creation, and `remote_query()` |
 | `run_extra_federated_regression.py` | Broader federated query regression checks beyond notebook 02 |
-| `run_extra_metadata_sync_tables.py` | Discovers and materializes all Neo4j labels and relationships as Delta tables |
 
 ## Prerequisites
 
@@ -158,9 +154,6 @@ UC_CATALOG=<catalog>
 UC_SCHEMA=neo4j_getting_started
 UC_VOLUME=aircraft_data
 LAKEHOUSE_SCHEMA=lakehouse
-METADATA_CATALOG=neo4j_metadata
-NODES_SCHEMA=nodes
-RELATIONSHIPS_SCHEMA=relationships
 METADATA_GRANT_PRINCIPAL=
 ```
 
@@ -196,18 +189,14 @@ uv run python validate.py run --target <name>
 
 ## Metadata
 
-The metadata validation has two paths:
-
-- `run_extra_metadata_sync_tables.py` materializes discovered Neo4j labels and
-  relationship types as Delta tables in Unity Catalog.
-- `run_05_metadata_sync_external_api.py` registers the same discovered Neo4j
-  schema as Unity Catalog External Metadata entries through
-  `/api/2.0/lineage-tracking/external-metadata`.
+The metadata validation runs `run_05_metadata_sync_external_api.py`, which
+registers the discovered Neo4j schema as Unity Catalog External Metadata
+entries through `/api/2.0/lineage-tracking/external-metadata`.
 
 `run_05_metadata_sync_external_api.py` requires `CREATE_EXTERNAL_METADATA` on
 the metastore. The `metadata` DAB job handles this automatically: its first
-task (`grant_external_metadata`) issues the grant, then the materialization
-and External Metadata API tasks run in parallel.
+task (`grant_external_metadata`) issues the grant, then the External Metadata
+API task runs.
 
 Run the metadata suite end to end from `.env`:
 
