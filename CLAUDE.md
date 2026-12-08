@@ -8,7 +8,7 @@ Neo4j + Databricks Lakehouse Federation Integration enables SQL queries against 
 
 ## Connector JAR
 
-The Neo4j JDBC Lakehouse Federation Connector JAR is built and released from a separate repo: [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector). Download the latest release from [releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags).
+The Neo4j JDBC Lakehouse Federation Connector JAR is built and released from a separate repo: [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector). Download the latest release from [releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest).
 
 ## Architecture
 
@@ -27,8 +27,13 @@ The Maven shade plugin merges `neo4j-jdbc`, `neo4j-jdbc-translator-impl`, and `n
 
 ### SafeSpark Compatibility
 
-Databricks runs custom JDBC drivers in an isolated JVM sandbox. The connector requires metaspace tuning:
-`spark.databricks.safespark.jdbcSandbox.jvm.maxMetaspace.mib 128`
+Databricks runs custom JDBC drivers in an isolated JVM sandbox. The connector requires these cluster Spark settings:
+
+```text
+spark.databricks.safespark.jdbcSandbox.jvm.maxMetaspace.mib 128
+spark.databricks.safespark.jdbcSandbox.jvm.xmx.mib 300
+spark.databricks.safespark.jdbcSandbox.size.default.mib 512
+```
 
 ### Project Layout
 
@@ -50,14 +55,6 @@ JAR's JUnit suite, SQL-to-Cypher translation tests, and Spotless formatting live
 in the separate
 [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector)
 repo.
-
-## Release Process
-
-Tag with `connector-*` pattern triggers GitHub Actions to build and publish a release:
-```bash
-git tag connector-1.0.0
-git push origin connector-1.0.0
-```
 
 ## SQL-to-Cypher Support via Neo4j Federated JDBC UC Connection
 

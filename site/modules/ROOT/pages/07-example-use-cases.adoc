@@ -17,12 +17,12 @@ The Neo4j Unity Catalog Connector supports several categories of federated queri
 
 == Fraud Detection
 
-A fraud detection team has transaction data in Delta tables and entity relationships (accounts, devices, shared identifiers) in Neo4j. Today, combining those datasets requires custom ETL or duplicate copies. With this integration, a single Databricks notebook joins Neo4j graph traversal results with Delta table aggregations in one query. No data movement, no pipeline to maintain.
+A fraud detection team has transaction data in Delta tables and entity relationships in Neo4j. Those relationships link accounts, devices, and shared identifiers. Today, combining those datasets requires custom ETL or duplicate copies. With this integration, a single Databricks notebook joins Neo4j graph traversal results with Delta table aggregations in one query. No data movement, no pipeline to maintain.
 
 *Example federated queries:*
 
 * Aggregate query counting shared-device connections across accounts via `remote_query()`, joined with transaction volume from Delta tables to flag high-risk clusters
-* Graph traversal query following multi-hop paths (Account -> Device -> Account) translated from SQL JOINs to Cypher pattern matches, correlated with transaction anomaly scores from the lakehouse
+* Graph traversal query following multi-hop paths such as Account -> Device -> Account. The SQL JOINs become Cypher pattern matches, and the results are correlated with transaction anomaly scores from the lakehouse.
 * Cross-source query combining `remote_query()` fraud indicators with Delta transaction aggregates for per-account risk scoring
 
 == Knowledge Graph-Enriched ML Pipelines
@@ -37,21 +37,21 @@ Data science teams training models on lakehouse data can pull graph-derived feat
 
 == Supply Chain Visibility
 
-Organizations modeling supplier networks and dependencies in Neo4j can join that graph data with inventory and logistics data in Delta tables for real-time risk assessment and disruption analysis, all from a single Databricks notebook. Graph traversals reveal hidden dependencies (a tier-3 supplier that feeds into multiple critical components), while the lakehouse provides inventory levels, lead times, and demand forecasts.
+Organizations modeling supplier networks and dependencies in Neo4j can join that graph data with inventory and logistics data in Delta tables for real-time risk assessment and disruption analysis, all from a single Databricks notebook. Graph traversals reveal hidden dependencies, such as a tier-3 supplier that feeds into multiple critical components. The lakehouse provides inventory levels, lead times, and demand forecasts.
 
 *Example federated queries:*
 
-* Graph traversal query following supplier dependency chains (Supplier -> Component -> Assembly -> Product) to identify single points of failure, joined with inventory levels from Delta tables
+* Graph traversal query following supplier dependency chains such as Supplier -> Component -> Assembly -> Product. It identifies single points of failure and joins them with inventory levels from Delta tables.
 * Aggregate query counting the depth and breadth of each supplier's network via `remote_query()`, cross-joined with logistics performance metrics from the lakehouse
 * Cross-source query combining `remote_query()` aggregates for network-wide supplier concentration risk with lakehouse logistics metrics for per-component alternative sourcing analysis
 
 == Customer 360 and Identity Resolution
 
-Teams with customer identity graphs in Neo4j (linking accounts, devices, emails, phone numbers, and other identifiers) can join that graph data with behavioral and transactional data in the lakehouse for a unified customer view. Neo4j excels at resolving which identifiers belong to the same person across systems, while the lakehouse holds the volumetric event data (purchases, page views, support tickets) that drives analytics.
+Some teams keep customer identity graphs in Neo4j that link accounts, devices, emails, phone numbers, and other identifiers. They can join that graph data with behavioral and transactional data in the lakehouse for a unified customer view. Neo4j excels at resolving which identifiers belong to the same person across systems, while the lakehouse holds the volumetric event data that drives analytics. That data includes purchases, page views, and support tickets.
 
 *Example federated queries:*
 
-* Graph traversal query resolving identity clusters (Person -> HAS_EMAIL -> Email, Person -> HAS_DEVICE -> Device) via SQL JOINs translated to Cypher, joined with purchase history and engagement scores from Delta tables
+* Graph traversal query resolving identity clusters through paths such as Person -> HAS_EMAIL -> Email and Person -> HAS_DEVICE -> Device. The SQL JOINs become Cypher, and the results are joined with purchase history and engagement scores from Delta tables.
 * Aggregate query counting resolved identities and merge candidates via `remote_query()`, combined with customer lifetime value calculations from the lakehouse
 * Cross-source join combining Neo4j identity resolution results with behavioral data from Delta tables, campaign response data from a marketing database, and support ticket history, all governed by Unity Catalog access controls
 

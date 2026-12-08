@@ -44,6 +44,8 @@ A Genie space is created that includes all data sources as a unified catalog:
 
 **Delta tables (direct):**
 
+These tables live in the `LAKEHOUSE_SCHEMA` schema. Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates them from the CSV files in the UC Volume.
+
 * `aircraft`: aircraft fleet registry
 * `systems`: aircraft systems such as Engine and APU
 * `sensors`: sensor metadata for EGT, Vibration, FuelFlow, and N1Speed

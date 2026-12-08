@@ -285,7 +285,7 @@ df.show()
 # +----+
 ----
 
-This returns a standard Spark DataFrame. It is useful when you need PySpark transformations between the Neo4j read and the join. Examples include conditional logic, multiple intermediate DataFrames, and programmatic schema handling. The DataFrame API requires `customSchema` on every read (see the previous section).
+This returns a standard Spark DataFrame. It is useful when you need PySpark transformations between the Neo4j read and the join. Examples include conditional logic, multiple intermediate DataFrames, and programmatic schema handling. The DataFrame API requires `customSchema` on every read. The previous section explains why.
 
 For the complete validated pattern list, SQL translation examples, and unsupported patterns, see xref:sql-reference.adoc[SQL Reference].
 
