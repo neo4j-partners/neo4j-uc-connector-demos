@@ -1,12 +1,13 @@
-"""Notebook parity for getting-started/02-federated-queries.ipynb.
+"""Stage `federated`: notebook parity for getting-started/02-federated-queries.ipynb.
 
-Runs the same three federated query sections from the notebook with the current
-validated pattern: live Neo4j reads enter Spark SQL through remote_query(), and
-joins are planned inside SQL.
+Loads sensor_readings into Delta, then runs the notebook's three federated
+query sections. The first two join live Neo4j data from remote_query() with
+Delta sensor readings inside Spark SQL. The third reads flight and delay
+aggregates from Neo4j through remote_query().
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs the full notebook_parity job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage federated   # run this stage only
+    uv run python validate.py run               # run the full notebook_parity job
 """
 
 import sys
@@ -184,7 +185,7 @@ def main() -> None:
         )
 
     print("=" * 60)
-    print("FEDERATED QUERY 3: Flight Delay Analysis by Operator")
+    print("QUERY 3: Flights by Operator and Delays by Cause")
     print("=" * 60)
     try:
         df_flights = remote_query(
@@ -211,13 +212,13 @@ def main() -> None:
         delay_rows = df_delays.collect()
         df_delays.orderBy("delay_count", ascending=False).show(truncate=False)
         results.record(
-            "Federated Query 3: flight delay analysis",
+            "Query 3: flights by operator and delays by cause",
             len(flight_rows) > 0 and len(delay_rows) > 0,
             f"{len(flight_rows)} operator rows, {len(delay_rows)} delay rows",
         )
     except RUNTIME_ERRORS as exc:
         results.record(
-            "Federated Query 3: flight delay analysis",
+            "Query 3: flights by operator and delays by cause",
             False,
             str(exc)[:200],
         )

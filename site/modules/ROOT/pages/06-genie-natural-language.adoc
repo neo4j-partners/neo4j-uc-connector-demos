@@ -5,51 +5,38 @@ The federated queries in this guide require hand-written SQL. With https://docs.
 
 == How It Works
 
-Neo4j graph data is materialized as managed Delta tables via the Neo4j Federated JDBC UC Connection. Once materialized, Genie sees all tables, both the lakehouse tables and the Neo4j-sourced tables, as regular UC tables and generates SQL that JOINs across them transparently. The user never writes SQL, and the LLM never sees Cypher.
+Neo4j graph data is materialized as managed Delta tables through the Neo4j Unity Catalog Connector. Once materialized, Genie sees all tables, both the lakehouse tables and the Neo4j-sourced tables, as regular UC tables and generates SQL that JOINs across them transparently. The user never writes SQL, and the LLM never sees Cypher.
 
 === Materializing Neo4j Data
 
-Live UC views over `remote_query()` would be ideal, but two Neo4j JDBC schema-inference limitations prevent this:
+Genie queries Delta tables. It cannot issue JDBC queries directly. The Neo4j data is therefore materialized first. The `getting-started/03-materialized-tables.ipynb` notebook reads each Neo4j node label through `remote_query()`. It writes each result as a managed Delta table named `neo4j_*` in `{UC_CATALOG}.{UC_SCHEMA}`.
 
-[cols="1,2,2,1"]
-|===
-|Approach |How It Works |Problem |Works?
-
-|`remote_query()` with `query`
-|Spark wraps the inner query in a subquery for schema inference
-|Neo4j's SQL-to-Cypher translator cannot parse subqueries
-|No
-
-|`remote_query()` with `dbtable`
-|Spark issues a flat `SELECT * FROM Label WHERE 1=0`
-|Neo4j JDBC returns `NullType` for all columns -- all values come back as NULL
-|No
-
-|DataFrame API with `query` + `customSchema` + `saveAsTable()`
-|Reads Neo4j labels with explicit column types, saves as managed Delta tables
-|Data is a point-in-time snapshot (re-run notebook to refresh)
-|Yes
-|===
-
-The working approach uses the Spark DataFrame JDBC reader with explicit SELECT queries and `customSchema`, then materializes the results as Delta tables via `saveAsTable()`.
+Spark wraps each `remote_query()` query in a `SPARK_GEN_SUBQ` probe for schema inference. The connector's cleaner strips that wrapper before translation, so schema inference works. For the full pattern, see xref:materialization.adoc[Delta Materialization].
 
 [source,python]
 ----
 # Example: materialize MaintenanceEvent nodes as a Delta table
-MAINTENANCE_SCHEMA = """eventId STRING, componentId STRING, systemId STRING,
-    aircraftId STRING, fault STRING, severity STRING, reported_at STRING,
-    corrective_action STRING"""
+from pyspark.sql.types import StringType
 
-df = spark.read.format("jdbc") \
-    .option("databricks.connection", UC_CONNECTION_NAME) \
-    .option("query", "SELECT eventId, componentId, systemId, aircraftId, fault, severity, reported_at, corrective_action FROM MaintenanceEvent") \
-    .option("customSchema", MAINTENANCE_SCHEMA) \
-    .load()
+FQN = f"`{UC_CATALOG}`.`{UC_SCHEMA}`"
 
-df.write.format("delta").mode("overwrite").saveAsTable("lakehouse.neo4j_maintenance_events")
+df = spark.sql(f"""
+    SELECT * FROM remote_query('{UC_CONNECTION_NAME}',
+        query => 'SELECT eventId, componentId, systemId, aircraftId, fault, severity, reported_at, corrective_action FROM MaintenanceEvent'
+    )
+""")
+
+# Cast all columns to STRING for a stable, Delta-friendly schema across runs
+for c in df.columns:
+    df = df.withColumn(c, df[c].cast(StringType()))
+
+df.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(f"{FQN}.neo4j_maintenance_events")
 ----
 
-The same pattern is used for all materialized graph tables, including `neo4j_aircraft`, `neo4j_systems`, `neo4j_sensors`, `neo4j_components`, `neo4j_maintenance_events`, `neo4j_flights`, `neo4j_airports`, and `neo4j_delays`.
+The notebook applies the same pattern to every node label. It writes `neo4j_aircraft`, `neo4j_airports`, `neo4j_systems`, `neo4j_sensors`, `neo4j_components`, `neo4j_maintenance_events`, `neo4j_flights`, and `neo4j_delays`. It also writes `neo4j_aircraft_systems` from a `NATURAL JOIN` over the `HAS_SYSTEM` relationship. The tables are a point-in-time snapshot. Re-run the notebook to refresh them.
 
 === Genie Space Configuration
 
@@ -57,17 +44,17 @@ A Genie space is created that includes all data sources as a unified catalog:
 
 **Delta tables (direct):**
 
-* `aircraft` -- aircraft fleet registry
-* `systems` -- aircraft systems (Engine, APU, etc.)
-* `sensors` -- sensor metadata (EGT, Vibration, FuelFlow, N1Speed)
-* `sensor_readings` -- 172K time-series sensor readings
+* `aircraft`: aircraft fleet registry
+* `systems`: aircraft systems such as Engine and APU
+* `sensors`: sensor metadata for EGT, Vibration, FuelFlow, and N1Speed
+* `sensor_readings`: 172,800 time-series sensor readings
 
 **Neo4j tables (materialized):**
 
-* `neo4j_maintenance_events` -- maintenance events from the graph
-* `neo4j_flights` -- flight operations from the graph
-* `neo4j_airports` -- airport reference data from the graph
-* `neo4j_systems`, `neo4j_sensors`, `neo4j_components` -- graph topology for aircraft systems, sensors, and components
+* `neo4j_maintenance_events`: maintenance events from the graph
+* `neo4j_flights`: flight operations from the graph
+* `neo4j_airports`: airport reference data from the graph
+* `neo4j_systems`, `neo4j_sensors`, `neo4j_components`: graph topology for aircraft systems, sensors, and components
 
 Genie sees these as regular UC tables. It generates SQL that JOINs across them, so the federation and materialization details are invisible to the LLM.
 
@@ -132,7 +119,7 @@ the Neo4j tables and `systems.aircraftId` in the sensor chain.
 
 The instructions cover:
 
-* **Sensor data model:** Sensor data is stored across 4 normalized Delta tables. There is no direct "EGT" or "temperature" column -- to get sensor readings you must join through the chain: `aircraft` -> `systems` -> `sensors` -> `sensor_readings`, filtering by `sensors.type`.
+* **Sensor data model:** Sensor data is stored across 4 normalized Delta tables. There is no direct "EGT" or "temperature" column. Sensor readings require a join through the chain `aircraft` -> `systems` -> `sensors` -> `sensor_readings` with a filter on `sensors.type`.
 * **Neo4j table descriptions:** Column names, key fields, and what each materialized table contains.
 * **Cross-source JOIN patterns:** How to join `aircraftId` across both Delta and Neo4j tables to correlate sensor health with maintenance and flight activity.
 * **Example SQL:** Pre-built queries for common questions like fleet health dashboards, high-EGT aircraft with critical maintenance, and flight activity correlated with engine performance.
@@ -240,4 +227,4 @@ The consistent EGT readings suggest uniform engine performance across the fleet,
 * https://docs.databricks.com/aws/en/genie/set-up[Set up a Genie space]
 * https://docs.databricks.com/aws/en/genie/conversation-api[Genie Conversation API]
 * https://docs.databricks.com/aws/en/generative-ai/mcp/managed-mcp[Managed MCP servers]
-* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/03-materialized-tables.ipynb[03-materialized-tables.ipynb] -- materialization notebook
+* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/03-materialized-tables.ipynb[03-materialized-tables.ipynb materialization notebook]

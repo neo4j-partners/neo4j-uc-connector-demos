@@ -29,10 +29,10 @@ For the materialization pattern, see xref:materialization.adoc[Delta Materializa
 
 |Access mode
 |Any
-|Single user
-|Single user
+|Standard or dedicated
+|Dedicated (single user)
 
-|Neo4j UC JDBC connector
+|Neo4j Unity Catalog Connector
 |Not needed
 |Required
 |Required
@@ -40,19 +40,24 @@ For the materialization pattern, see xref:materialization.adoc[Delta Materializa
 |Neo4j Python driver
 |Required
 |Not needed
-|Not needed
+|Required
 
-|SafeSpark metaspace tuning
+|Neo4j Spark Connector
+|Not needed
+|Not needed
+|Required
+
+|SafeSpark sandbox settings
 |Not needed
 |Required
 |Required
 |===
 
-The advanced federated query notebook uses `remote_query()` through the Neo4j UC JDBC connector.
+The advanced federated query notebook uses `remote_query()` through the Neo4j Unity Catalog Connector. `remote_query()` works on standard access mode. Only the performance diagnostics notebook needs dedicated access mode, because it uses the Neo4j Spark Connector.
 
 == Connector and Secrets
 
-Download the latest Neo4j JDBC Lakehouse Federation Connector from the https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags[neo4j-unity-catalog-connector releases] and upload it to a UC Volume. The path is referenced by `JDBC_JAR_PATH` in the repo-root `.env`.
+Download the latest Neo4j Unity Catalog Connector JAR from the https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest[neo4j-unity-catalog-connector releases] and upload it to a UC Volume. The path is referenced by `JDBC_JAR_PATH` in the repo-root `.env`.
 
 Secrets are provisioned from `.env`:
 

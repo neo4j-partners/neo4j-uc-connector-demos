@@ -1,12 +1,13 @@
-"""Notebook parity for advanced-patterns/06_new_federated_queries.ipynb.
+"""Stage `advanced-federated`: notebook parity for advanced-patterns/06_new_federated_queries.ipynb.
 
-Runs the same advanced remote_query SQL cells and federated Delta joins without
-running the notebook itself. Assertions are added around the notebook display
-operations.
+Runs the notebook's advanced remote_query() SQL patterns and its federated
+joins with the lakehouse Delta tables, without running the notebook itself.
+Each notebook display cell becomes a PASS/FAIL assertion. The lakehouse
+helper tables come from the `connection` stage.
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs the full notebook_parity job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage advanced-federated   # run this stage only
+    uv run python validate.py run                        # run the full notebook_parity job
 """
 
 import sys

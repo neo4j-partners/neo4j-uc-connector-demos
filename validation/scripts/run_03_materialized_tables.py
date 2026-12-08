@@ -1,12 +1,12 @@
-"""Notebook parity for getting-started/03-materialized-tables.ipynb.
+"""Stage `materialized`: notebook parity for getting-started/03-materialized-tables.ipynb.
 
-Materializes the same Neo4j node and traversal queries as managed Delta tables,
-then runs the same INFORMATION_SCHEMA, SQL validation, and federated Delta
-queries from the notebook.
+Reads the same Neo4j node and traversal queries through remote_query() and
+writes them as managed Delta tables. Then runs the notebook's INFORMATION_SCHEMA
+checks, SQL validation tests, and analytics queries over those Delta tables.
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs the full notebook_parity job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage materialized   # run this stage only
+    uv run python validate.py run                  # run the full notebook_parity job
 """
 
 import sys
@@ -307,7 +307,7 @@ def main() -> None:
 
 
 def cast_all_to_string(df):
-    """Match the notebook's CHAR(0)-safe Delta write workaround."""
+    """Cast every column to STRING, as the notebook does, for a stable Delta schema across runs."""
     from pyspark.sql.types import StringType
 
     for col_name in df.columns:

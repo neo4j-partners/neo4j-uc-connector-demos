@@ -1,7 +1,7 @@
 # Single-stage validation jobs.
 #
 # These jobs let `validation/validate.py stage <name>` run one validation script
-# at a time for faster debugging. The full-suite jobs remain in
+# at a time for faster debugging. The full-suite jobs are defined in
 # notebook_parity_job.yml, extras_job.yml, and metadata_job.yml.
 resources:
   jobs:

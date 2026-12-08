@@ -1,11 +1,13 @@
-"""Extra regression coverage for Neo4j connectivity and UC remote_query().
+"""Stage `connection-smoke`: connectivity smoke checks for the extras job.
 
-Covers Python driver connectivity, UC connection creation, and live Neo4j SQL
-queries through remote_query().
+Checks Neo4j Python driver connectivity, recreates and describes the UC JDBC
+connection, and runs basic SQL queries against Neo4j through remote_query():
+SELECT 1, COUNT, WHERE, COUNT DISTINCT, multiple aggregates, and a NATURAL
+JOIN traversal.
 
-Usage (via the DAB job):
-    uv run python validate.py extras             # runs the full extras job
-    databricks bundle run extras                 # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage connection-smoke   # run this stage only
+    uv run python validate.py extras                   # run the full extras job
 """
 
 import sys

@@ -1,9 +1,9 @@
 = Query 1: Verify Data Sources
-:description: Verify Delta lakehouse tables and Neo4j Federated JDBC UC Connection before running federated queries
+:description: Verify Delta lakehouse tables and the Neo4j UC connection before running federated queries
 
-Confirm both the Delta lakehouse tables and the Neo4j Federated JDBC UC Connection are accessible before running federated queries.
+Confirm both the Delta lakehouse tables and the Neo4j UC connection are accessible before running federated queries.
 
-**Federation Method:** `remote_query()` (Neo4j Federated JDBC UC Connection) + Delta SQL
+**Federation Method:** `remote_query()` through the Neo4j Unity Catalog Connector, plus Delta SQL
 
 == Data Flow
 
@@ -51,7 +51,7 @@ Sample aircraft data:
 +-----------+-----------+--------+------------+-----------+
 ....
 
-== Verify Neo4j Federated JDBC UC Connection
+== Verify the Neo4j UC Connection
 
 Use `remote_query()` to count nodes by label:
 
@@ -78,6 +78,6 @@ SELECT * FROM remote_query('neo4j_connection',
 == What This Verifies
 
 * Delta tables are accessible in the current catalog/schema context
-* The Neo4j Federated JDBC UC Connection (`remote_query()`) can execute SQL queries against Neo4j
+* The Neo4j UC connection can execute SQL queries against Neo4j through `remote_query()`
 * Neo4j's SQL2Cypher translation handles `NATURAL JOIN` for relationship traversals
 * Both data sources are ready for federated queries in subsequent examples

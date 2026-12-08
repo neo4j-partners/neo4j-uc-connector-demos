@@ -1,9 +1,11 @@
 """Shared utilities for validation scripts.
 
-Config is loaded from os.environ after inject_params() is called at startup.
-The runner passes all .env extras as KEY=VALUE job parameters; inject_params()
-parses those into os.environ and fetches Neo4j credentials from the Databricks
-secret scope.
+Each script calls inject_params() at startup. The bundle jobs pass the
+`script_params` list from databricks.yml as KEY=VALUE task parameters.
+inject_params() copies those into os.environ, then reads the keys named in
+DATABRICKS_SECRET_KEYS from the Databricks secret scope. The bundle sets those
+keys to NEO4J_USERNAME and NEO4J_PASSWORD. get_config() builds the run
+configuration from the result.
 
 Provides:
 - inject_params: parse KEY=VALUE job parameters into os.environ
@@ -195,11 +197,10 @@ def csv_rows(path: str) -> list[dict[str, str]]:
 # ---------------------------------------------------------------------------
 
 def get_neo4j_driver(cfg: Config):
-    """Create and return a Neo4j driver from config.
+    """Create and return a Neo4j Python driver from config.
 
-    Uses cfg.neo4j_uri (for example, neo4j+s://<instance>.databases.neo4j.io).
-    Non-TLS schemes are not supported by validation; the project targets
-    Neo4j Aura where TLS is mandatory.
+    Uses cfg.neo4j_uri, for example neo4j+s://<instance>.databases.neo4j.io.
+    The validation suite targets Neo4j Aura, which requires a TLS scheme.
     """
     from neo4j import GraphDatabase
     return GraphDatabase.driver(cfg.neo4j_uri, auth=(cfg.neo4j_username, cfg.neo4j_password))
@@ -210,7 +211,14 @@ def get_neo4j_driver(cfg: Config):
 # ---------------------------------------------------------------------------
 
 def remote_query(spark, cfg: Config, query: str):
-    """Execute a query via remote_query() SQL function."""
+    """Run a SQL query against Neo4j through the remote_query() function.
+
+    Single quotes in the query are doubled so it can be embedded in a SQL
+    string literal. Several GROUP BY queries in these scripts end with
+    `HAVING COUNT(*) > 0`. The clause does not filter any rows. It stops
+    Databricks from reusing a cached, empty result for a pure GROUP BY
+    remote_query() call on a warm cluster.
+    """
     safe_query = query.replace("'", "''")
     return spark.sql(f"""
         SELECT * FROM remote_query('{cfg.uc_connection_name}',

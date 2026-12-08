@@ -1,4 +1,4 @@
-"""CLI entry point for the Neo4j UC connector validation suites."""
+"""CLI entry point for the Neo4j Unity Catalog Connector validation suites."""
 
 from __future__ import annotations
 

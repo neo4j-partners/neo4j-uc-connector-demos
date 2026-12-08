@@ -1,4 +1,4 @@
-# Guide: Neo4j JDBC Lakehouse Federation Connector
+# Guide: Neo4j Unity Catalog Connector
 
 This guide explains how to connect to Neo4j from Databricks using a Unity Catalog JDBC connection, including required configuration, supported query patterns, and best practices.
 
@@ -6,7 +6,7 @@ This guide explains how to connect to Neo4j from Databricks using a Unity Catalo
 
 ## Overview
 
-This integration was validated by working with Databricks engineering to resolve a SafeSpark compatibility issue. The root cause was **metaspace memory exhaustion** in the SafeSpark sandbox during Neo4j JDBC driver initialization. With the correct Spark configuration, Unity Catalog JDBC connections to Neo4j work correctly.
+The Neo4j Unity Catalog Connector lets Databricks users query Neo4j with plain SQL through a Unity Catalog JDBC connection. The connector translates each SQL query to Cypher and runs it in Neo4j. The connector is read-only. It needs three Spark configuration settings on the cluster, described in [Required Spark Configuration](#required-spark-configuration). With those settings in place, queries, aggregates, GROUP BY, HAVING, ORDER BY, and JOINs work through the UC connection. Spark also infers the schema of `remote_query()` results through the connection. This schema inference does not make Neo4j labels browsable as tables in Catalog Explorer.
 
 ---
 
@@ -21,17 +21,19 @@ Enable these preview features in your Databricks workspace:
 | Custom JDBC on UC Compute | Loading custom JDBC drivers in UC connections |
 | remote_query table-valued function | Using `remote_query()` SQL function |
 
-### 2. Neo4j JDBC Lakehouse Federation Connector JAR
+### 2. Neo4j Unity Catalog Connector JAR
 
-Download the latest release from [neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags) and upload it to a Unity Catalog Volume:
+The connector ships as a single shaded JAR. Download the latest release from [neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest) and upload it to a Unity Catalog Volume:
 
 | JAR | Purpose |
 |-----|---------|
-| `neo4j-unity-catalog-connector-<version>.jar` | Neo4j JDBC Lakehouse Federation Connector. Bundles the JDBC driver, SQL-to-Cypher translator, and Spark subquery cleaner |
+| `neo4j-unity-catalog-connector-<version>.jar` | Neo4j Unity Catalog Connector. Bundles the Neo4j JDBC driver, SQL-to-Cypher translator, and Spark subquery cleaner |
 
 See the [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector) repo for details on what the JAR contains and how it is built.
 
-**Important:** The `java_dependencies` option in `CREATE CONNECTION TYPE JDBC` only supports Unity Catalog Volume paths (e.g., `/Volumes/catalog/schema/jars/`). Cluster-installed libraries (Maven coordinates, uploaded JARs) cannot be referenced here; they are a separate system. JARs must be uploaded to a UC Volume and referenced by their Volume path.
+The Spark subquery cleaner handles a Spark-specific behavior. When Spark connects through JDBC, it wraps each query in a subquery to probe the result schema, such as `SELECT * FROM (<query>) SPARK_GEN_SUBQ_0 WHERE 1=0`. The cleaner detects this marker, extracts the inner query, and routes it to the right translator. No configuration is needed. See [neo4j_jdbc_cleaner.md](./neo4j_jdbc_cleaner.md) for details.
+
+**Important:** The `java_dependencies` option in `CREATE CONNECTION TYPE JDBC` only supports Unity Catalog Volume paths, such as `/Volumes/catalog/schema/jars/`. Cluster-installed libraries cannot be referenced here. Maven coordinates and JARs uploaded as cluster libraries belong to a separate library system. JARs must be uploaded to a UC Volume and referenced by their Volume path.
 
 Example path: `/Volumes/catalog/schema/jars/`
 
@@ -43,6 +45,8 @@ For UC JDBC connections, cluster libraries are **not used**. The `java_dependenc
 
 ## Required Spark Configuration
 
+Databricks runs custom JDBC drivers in an isolated JVM sandbox called SafeSpark.
+
 **Critical:** Add these settings to your Databricks cluster to prevent SafeSpark sandbox memory exhaustion:
 
 ```
@@ -51,9 +55,9 @@ spark.databricks.safespark.jdbcSandbox.jvm.xmx.mib 300
 spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 ```
 
-Without these settings, you'll see: `Connection was closed before the operation completed`
+Without these settings, queries fail with: `Connection was closed before the operation completed`
 
-**Why this is needed:** The Neo4j JDBC driver requires more memory for class loading than the default SafeSpark sandbox allocation. When metaspace is exhausted, the sandbox JVM crashes.
+**Why this is needed:** The Neo4j JDBC driver needs more metaspace for class loading than the default SafeSpark allocation provides. When metaspace runs out during driver initialization, the sandbox JVM crashes and the connection closes.
 
 ---
 
@@ -83,7 +87,7 @@ OPTIONS (
 
 ## Querying Neo4j through UC
 
-There are two ways to call the UC JDBC connection from Databricks. **`remote_query()` is the recommended pattern** — it is pure SQL, supports single-statement joins with Delta tables, and is what the getting-started notebooks use. The DataFrame API is a secondary option for cases that need fine-grained PySpark control or hit a `remote_query()` limitation.
+There are two ways to call the UC JDBC connection from Databricks. **`remote_query()` is the recommended pattern.** It is pure SQL, and it supports single-statement joins with Delta tables. The getting-started notebooks use it throughout. The DataFrame API is a secondary option for cases that need fine-grained PySpark control or hit a `remote_query()` limitation.
 
 ### Method 1: remote_query() (recommended)
 
@@ -94,16 +98,36 @@ SELECT * FROM remote_query(
 )
 ```
 
-`remote_query()` is a Databricks SQL table-valued function that sends the inner SQL string verbatim to the foreign source through the UC connection. Databricks treats the result as a relation, so it can be joined with Delta tables in the same `spark.sql(...)` call:
+`remote_query()` is a Databricks SQL table-valued function that sends the inner SQL string verbatim to the foreign source through the UC connection. Aggregations in the inner query run inside Neo4j, so only summarized rows cross the wire:
 
 ```sql
-SELECT a.aircraftId, AVG(r.value) AS avg_value
-FROM remote_query('neo4j_connection', query => 'SELECT aircraftId FROM Aircraft') AS a
-LEFT JOIN sensor_readings r ON r.aircraftId = a.aircraftId
-GROUP BY a.aircraftId
+SELECT operator, flight_count
+FROM remote_query('neo4j_connection',
+    query => 'SELECT operator, COUNT(*) AS flight_count
+              FROM Flight
+              GROUP BY operator
+              HAVING COUNT(*) > 0'
+)
+ORDER BY flight_count DESC
 ```
 
-**Note on the GROUP BY caching quirk:** `remote_query()` can return an empty result for pure `GROUP BY` queries on warm clusters. Adding `HAVING COUNT(*) > 0` (a semantic no-op) forces re-evaluation. See `site/modules/ROOT/pages/troubleshooting.adoc` for the full description.
+Databricks treats the result as a relation, so it can be joined with Delta tables in the same `spark.sql(...)` call:
+
+```sql
+SELECT t.aircraftId, AVG(r.value) AS avg_value
+FROM remote_query('neo4j_connection',
+    query => 'SELECT a.aircraftId AS aircraftId, s.sensorId AS sensorId
+              FROM Aircraft a
+              NATURAL JOIN HAS_SYSTEM r1
+              NATURAL JOIN System sys
+              NATURAL JOIN HAS_SENSOR r2
+              NATURAL JOIN Sensor s'
+) AS t
+LEFT JOIN sensor_readings r ON r.sensorId = t.sensorId
+GROUP BY t.aircraftId
+```
+
+**Why GROUP BY queries end with `HAVING COUNT(*) > 0`:** Databricks can reuse a cached result for a `remote_query()` call on a warm cluster. For pure `GROUP BY` queries, that reused result can be empty, even though the same query returned rows on its first run. The trailing `HAVING COUNT(*) > 0` does not change which rows come back. It forces Databricks to evaluate the query again. This behavior affects only `remote_query()`. DataFrame API reads are not affected. See [Troubleshooting](https://neo4j-partners.github.io/neo4j-uc-connector-demos/neo4j-uc-integration-docs/1.0/troubleshooting.html) for the full description.
 
 ### Method 2: Spark DataFrame API (secondary)
 
@@ -123,7 +147,7 @@ The DataFrame API returns a Spark DataFrame and is useful when you need PySpark 
 
 ## Validated Test Results
 
-The following results are from testing against a Neo4j Aura instance:
+The following results are from testing against a Neo4j Aura instance. These results came from an earlier, larger test dataset. The counts therefore differ from the aircraft dataset in this repo, which has 20 aircraft and 800 flights.
 
 | Test | Status | Result |
 |------|--------|--------|
@@ -142,13 +166,13 @@ The following results are from testing against a Neo4j Aura instance:
 | LIMIT / OFFSET | **PASS** | Correct attachment to final RETURN |
 | DISTINCT + GROUP BY | **PASS** | Correct RETURN DISTINCT placement |
 
-**Success Rate: 100%** (15/15 supported patterns passed)
+**Success Rate: 100%** (14/14 listed patterns passed)
 
 ---
 
 ## Supported Query Patterns
 
-These SQL patterns have been validated to work through Unity Catalog JDBC:
+These SQL patterns have been validated to work through Unity Catalog JDBC. The `Result` comments come from the same earlier, larger test dataset as the table above. The aircraft dataset in this repo has 20 aircraft, 5 of them Boeing, 800 flights, and 800 `DEPARTS_FROM` relationships. Queries against it return smaller counts.
 
 ### Simple Expressions
 ```sql
@@ -217,9 +241,9 @@ This translates to Cypher: `MATCH (f:Flight)-[:DEPARTS_FROM]->(a:Airport) RETURN
 
 ---
 
-## New SQL Functionality Supported
+## GROUP BY, HAVING, and Other Clauses
 
-The SQL-to-Cypher translator now supports GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, DISTINCT, and their full combinations. These patterns previously failed through UC JDBC but are now fully translated to Cypher:
+The SQL-to-Cypher translator supports GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, DISTINCT, and their full combinations. Each of these patterns translates to Cypher through UC JDBC:
 
 - **GROUP BY**: implicit grouping (columns match SELECT) and explicit WITH-clause generation (columns differ from SELECT)
 - **HAVING**: simple conditions, compound conditions (AND/OR), mixed SELECT/HAVING aggregates, HAVING without GROUP BY (implicit single-group), HAVING on non-aggregate GROUP BY columns
@@ -281,8 +305,9 @@ These patterns **do not work** through UC JDBC:
 | Pattern | Why It Fails |
 |---------|--------------|
 | Relationship property aggregation | SQL has no syntax for referencing properties on join edges |
+| User-written derived-table subqueries, such as `SELECT * FROM (...) alias` | The SQL-to-Cypher translator does not support them. The Spark subquery cleaner only removes the `SPARK_GEN_SUBQ_N` wrappers that Spark adds itself. |
 
-### Workaround
+### Alternative
 
 Model relationship metrics as node properties or materialized tables before querying through UC JDBC. In the property graph model, relationships carry their own properties (for example, `claimCount` on a relationship), but SQL has no concept of a join edge carrying data.
 
@@ -410,7 +435,7 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 
 ### "syntax error or access rule violation - invalid syntax"
 
-**Cause:** Query pattern not supported through UC (relationship property aggregation).
+**Cause:** The query uses a pattern the UC SQL surface does not support. Examples are relationship property aggregation and user-written derived-table subqueries.
 
 **Fix:** Rewrite the query into the supported UC JDBC SQL surface, or materialize the needed relationship metrics first.
 
@@ -419,6 +444,12 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 **Cause:** Missing `customSchema` option.
 
 **Fix:** Always specify `customSchema` with explicit column types.
+
+### GROUP BY query in `remote_query()` returns 0 rows after working once
+
+**Cause:** Databricks reused an empty cached result for the `remote_query()` call on a warm cluster.
+
+**Fix:** Append `HAVING COUNT(*) > 0` to the inner query. See [Method 1: remote_query()](#method-1-remote_query-recommended) for details.
 
 ---
 

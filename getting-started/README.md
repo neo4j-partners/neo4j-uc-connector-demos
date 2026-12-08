@@ -72,11 +72,11 @@ The UC JDBC connection created here is reused by notebooks 02 and 03.
 
 ### 02: Federated Queries
 
-Runs three single-statement federated queries via `remote_query()`. Each `spark.sql()` call embeds a `remote_query()` against the Neo4j JDBC connection and joins the result with Delta tables in pure SQL — no client-side DataFrame join. Query 1 joins Neo4j graph topology (Aircraft → System → Sensor via NATURAL JOIN, translated to Cypher) with Delta sensor statistics. Query 2 combines Neo4j maintenance event counts with Delta sensor averages per aircraft. Query 3 runs pure Neo4j graph analytics on flight operations and delay causes. This notebook also creates the `sensor_readings` Delta table in its setup section.
+Runs three single-statement federated queries via `remote_query()`. Each `spark.sql()` call embeds a `remote_query()` against the Neo4j JDBC connection and joins the result with Delta tables in pure SQL. No client-side DataFrame join is needed. Query 1 joins Neo4j graph topology (Aircraft → System → Sensor via NATURAL JOIN, translated to Cypher) with Delta sensor statistics. Query 2 combines Neo4j maintenance event counts with Delta sensor averages per aircraft. Query 3 runs pure Neo4j graph analytics on flight operations and delay causes. This notebook also creates the `sensor_readings` Delta table in its setup section.
 
 ### 03: Materialized Tables
 
-Reads all Neo4j node labels via `remote_query()` and writes them as managed Delta tables in Unity Catalog. Once materialized, the data supports full Spark SQL — GROUP BY, ORDER BY, WHERE, aggregations, DISTINCT, multi-table JOINs — with no JDBC or `remote_query()` at query time. Four analytical queries then join the materialized graph tables with `sensor_readings` in pure SQL.
+Reads all Neo4j node labels via `remote_query()` and writes them as managed Delta tables in Unity Catalog. Once materialized, the data supports full Spark SQL, including GROUP BY, ORDER BY, WHERE, aggregations, DISTINCT, and multi-table JOINs. Queries need no JDBC or `remote_query()` at query time. Four analytical queries then join the materialized graph tables with `sensor_readings` in pure SQL.
 
 ## Setup
 
@@ -84,7 +84,7 @@ Reads all Neo4j node labels via `remote_query()` and writes them as managed Delt
 
 #### 1. Databricks Preview Features
 
-Enable these preview features in your Databricks workspace:
+Enable these preview features in your Databricks workspace when running below Runtime 18.1 or Databricks SQL 2025.40:
 
 | Feature | Required For |
 |---------|--------------|
@@ -95,9 +95,9 @@ Enable these preview features in your Databricks workspace:
 
 A Neo4j Aura instance. The notebooks use the `neo4j+s://` URI scheme (TLS), which is the default for Aura.
 
-#### 3. Neo4j JDBC Lakehouse Federation Connector JAR
+#### 3. Neo4j Unity Catalog Connector JAR
 
-Download the latest release from [neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags) and upload it to a Unity Catalog Volume.
+Download the latest release from [neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest) and upload it to a Unity Catalog Volume.
 
 The `java_dependencies` option in `CREATE CONNECTION TYPE JDBC` only accepts UC Volume paths (e.g., `/Volumes/catalog/schema/jars/neo4j-unity-catalog-connector.jar`). The JAR must be in a UC Volume.
 
@@ -122,6 +122,8 @@ spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 ```
 
 Without these settings, UC JDBC connections to Neo4j will fail with: `Connection was closed before the operation completed`
+
+The [UC JDBC guide](../docs/neo4j_uc_jdbc_guide.md) explains why the SafeSpark sandbox needs these settings.
 
 ### Configure `.env`
 
@@ -177,8 +179,10 @@ the secret scope from the root `.env`:
 This creates a secret scope named `neo4j-uc-demos` and stores `NEO4J_URI`,
 `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `UC_CATALOG`, `UC_SCHEMA`, `UC_VOLUME`,
 `JDBC_JAR_PATH`, and `UC_CONNECTION_NAME` as secrets for the tutorial notebooks.
-It also stores `LAKEHOUSE_SCHEMA` for the advanced notebooks. The scope name is
-configurable via `DATABRICKS_SECRET_SCOPE` in `.env`.
+It also stores `LAKEHOUSE_SCHEMA` for the advanced notebooks. The scope name
+comes from `DATABRICKS_SECRET_SCOPE` in `.env`. The notebooks read the scope
+`neo4j-uc-demos` by name, so if you change it, also change `SECRET_SCOPE` in each
+notebook's configuration cell.
 
 The notebooks retrieve configuration at runtime:
 

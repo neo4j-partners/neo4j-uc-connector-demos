@@ -1,5 +1,5 @@
-= Troubleshooting: Neo4j Federated JDBC UC Connection
-:description: Exact error messages, root causes, and fixes for the five failure modes in the Neo4j JDBC Databricks federation setup
+= Troubleshooting: Neo4j UC Connection
+:description: Exact error messages, root causes, and fixes for the five failure modes in the Neo4j Unity Catalog Connector setup
 
 Five failure modes appear consistently across setup and query execution. Each has a specific error message, a root cause, and a deterministic fix.
 
@@ -124,5 +124,7 @@ SELECT * FROM remote_query(
     query => 'SELECT operator, COUNT(*) AS cnt FROM Flight GROUP BY operator HAVING COUNT(*) > 0'
 )
 ----
+
+Other aggregate queries inside `remote_query()` can show the same reused result. The fleet summary page shows a `COUNT(*) ... WHERE` query that returned 0 on a warm cluster.
 
 This applies only to `remote_query()`. DataFrame API queries run fresh each time and are not affected.

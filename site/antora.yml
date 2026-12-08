@@ -1,5 +1,5 @@
 name: neo4j-uc-integration-docs
-title: Neo4j + Databricks Lakehouse Federation
+title: Neo4j Unity Catalog Connector Demos
 version: '1.0'
 start_page: ROOT:index.adoc
 nav:

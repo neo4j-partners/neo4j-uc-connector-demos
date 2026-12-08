@@ -1,0 +1,74 @@
+# Databricks Asset Bundle for the Neo4j Unity Catalog Connector validation jobs.
+# Job definitions live in resources/*.yml. Deploy and run them through
+# validation/validate.py, which passes the repo-root .env values as --var flags.
+# Bundle documentation: https://docs.databricks.com/dev-tools/bundles/index.html
+
+bundle:
+  name: databricks-uc-neo4j-jdbc
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog containing the demo schema and JAR volume.
+  schema:
+    description: Schema for tutorial tables and the JDBC connection.
+    default: neo4j_getting_started
+  volume:
+    description: Volume holding the aircraft CSV data and the connector JAR.
+    default: aircraft_data
+  jdbc_jar_path:
+    description: UC Volume path to the Neo4j Unity Catalog Connector JAR.
+  uc_connection_name:
+    description: Name of the UC JDBC connection created against Neo4j.
+    default: sample_neo4j_jdbc_connection
+  secret_scope:
+    description: Databricks secret scope populated by create_secrets.sh.
+    default: neo4j-uc-demos
+  neo4j_uri:
+    description: Full Neo4j URI including scheme (for example, neo4j+s://<instance>.databases.neo4j.io).
+  neo4j_database:
+    description: Neo4j database name.
+    default: neo4j
+  cluster_id:
+    description: Existing all-purpose cluster ID that runs every validation task.
+  lakehouse_schema:
+    description: Schema holding the Delta lakehouse helper tables.
+    default: lakehouse
+  metadata_catalog:
+    description: Catalog where metadata-sync materializes Neo4j labels and relationships.
+    default: neo4j_metadata
+  nodes_schema:
+    description: Schema name under metadata_catalog for node-label tables.
+    default: nodes
+  relationships_schema:
+    description: Schema name under metadata_catalog for relationship-type tables.
+    default: relationships
+  metadata_grant_principal:
+    description: Principal to receive CREATE_EXTERNAL_METADATA. Leave empty to grant it to the user running the job.
+    default: ""
+  script_params:
+    description: KEY=VALUE arguments passed to every validation spark_python_task.
+    type: complex
+    default:
+      - "UC_CATALOG=${var.catalog}"
+      - "UC_SCHEMA=${var.schema}"
+      - "UC_VOLUME=${var.volume}"
+      - "JDBC_JAR_PATH=${var.jdbc_jar_path}"
+      - "UC_CONNECTION_NAME=${var.uc_connection_name}"
+      - "DATABRICKS_SECRET_SCOPE=${var.secret_scope}"
+      - "DATABRICKS_SECRET_KEYS=NEO4J_USERNAME,NEO4J_PASSWORD"
+      - "NEO4J_URI=${var.neo4j_uri}"
+      - "NEO4J_DATABASE=${var.neo4j_database}"
+      - "LAKEHOUSE_SCHEMA=${var.lakehouse_schema}"
+      - "METADATA_CATALOG=${var.metadata_catalog}"
+      - "NODES_SCHEMA=${var.nodes_schema}"
+      - "RELATIONSHIPS_SCHEMA=${var.relationships_schema}"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    # The Databricks CLI profile comes from DATABRICKS_PROFILE in .env.
+    # validation/validate.py passes it to every bundle command as --profile.

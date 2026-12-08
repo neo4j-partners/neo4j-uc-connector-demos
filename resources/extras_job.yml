@@ -2,8 +2,8 @@
 #
 # Runs the run_extra_*.py scripts: broader connection smoke checks, federated
 # regression patterns, and Delta-table materialization of all discovered Neo4j
-# labels and relationships. Deploy with `databricks bundle deploy` and run
-# with `databricks bundle run extras`.
+# labels and relationships. Deploy and run it from validation/ with
+# `uv run python validate.py extras`.
 resources:
   jobs:
     extras:

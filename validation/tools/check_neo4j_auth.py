@@ -1,6 +1,10 @@
-"""Local Neo4j auth check for validation.
+"""Check Neo4j credentials locally before running validation jobs.
 
-Usage:
+Reads NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD, and NEO4J_DATABASE from the
+repo-root .env, or from the .env path given as the first argument. Connects
+with the Neo4j Python driver and counts the nodes in the database.
+
+Usage (from validation/):
     uv run --with neo4j python tools/check_neo4j_auth.py
     uv run --with neo4j python tools/check_neo4j_auth.py path/to/.env
 """

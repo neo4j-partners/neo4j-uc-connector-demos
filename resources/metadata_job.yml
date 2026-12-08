@@ -1,8 +1,9 @@
 # Metadata sync job.
 #
-# Grants CREATE_EXTERNAL_METADATA, then runs the materialization (Delta tables)
-# and External Metadata API registration paths. Deploy with `databricks bundle
-# deploy` and run with `databricks bundle run metadata`.
+# Grants CREATE_EXTERNAL_METADATA, then runs both metadata sync paths:
+# materializing Neo4j labels and relationships as Delta tables, and registering
+# them through the External Metadata API. Deploy and run it from validation/
+# with `uv run python validate.py metadata`.
 resources:
   jobs:
     metadata:

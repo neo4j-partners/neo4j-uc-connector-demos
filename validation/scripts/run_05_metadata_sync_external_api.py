@@ -1,13 +1,17 @@
-"""Notebook parity for advanced-patterns/05_metadata_sync_external_api.ipynb.
+"""Stage `metadata-api`: notebook parity for advanced-patterns/05_metadata_sync_external_api.ipynb.
 
 Discovers all node labels and relationship types from Neo4j, then registers
-each as an external metadata entry in Unity Catalog via the External Metadata
-API. No Delta tables are created; this registers metadata only.
+each as an external metadata entry in Unity Catalog through the External
+Metadata API. No Delta tables are created. The script lists the registered
+entries to verify them, then deletes the entries it created.
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs as part of the notebook_parity job
-    uv run python validate.py metadata           # runs as part of the metadata job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+The run-scoped principal needs CREATE_EXTERNAL_METADATA on the metastore.
+The `metadata` job grants it first through grant_external_metadata.py.
+
+Usage (from validation/):
+    uv run python validate.py stage metadata-api   # run this stage only
+    uv run python validate.py run                  # part of the notebook_parity job
+    uv run python validate.py metadata             # part of the metadata job
 """
 
 import re
@@ -403,16 +407,15 @@ def main() -> None:
         vr.record("Verify: list external metadata", False, str(e)[:120])
 
     # ------------------------------------------------------------------
-    # Section 8: Cleanup, delete what we registered
+    # Section 8: Cleanup, delete the entries this run registered
     # ------------------------------------------------------------------
     print(f"\n--- Cleanup ({len(registered_ids)} objects) ---")
     deleted = 0
     for obj_id in registered_ids:
         try:
-            # Cleanup validates reversibility, but some workspaces grant create
-            # without delete. Treat delete failures as best-effort cleanup output
-            # instead of failing the create/list validation this suite exists to
-            # prove.
+            # Some workspaces grant create without delete. Delete failures are
+            # reported as best-effort cleanup and do not fail the create and
+            # list checks.
             resp = requests.delete(f"{api_base}/{obj_id}", headers=headers)
             resp.raise_for_status()
             deleted += 1

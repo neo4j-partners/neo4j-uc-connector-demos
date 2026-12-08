@@ -1,11 +1,12 @@
-"""Extra federated regression coverage: Neo4j + Databricks Delta lakehouse.
+"""Stage `federated-extra`: federated regression checks for the extras job.
 
-Verifies Delta lakehouse tables and Neo4j counts, then runs federated queries
-combining both sources via remote_query() and Delta SQL.
+Verifies the lakehouse Delta tables and Neo4j node counts, then runs federated
+queries that combine remote_query() results with Delta SQL. The lakehouse
+helper tables come from the `connection` stage.
 
-Usage (via the DAB job):
-    uv run python validate.py extras             # runs the full extras job
-    databricks bundle run extras                 # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage federated-extra   # run this stage only
+    uv run python validate.py extras                  # run the full extras job
 """
 
 import sys
@@ -119,7 +120,7 @@ def main() -> None:
         vr.record("Neo4j traversal: Flight→Airport", False, str(e)[:120])
 
     # ============================================================================
-    # Section 3: Federated Query, Fleet Summary (remote_query only)
+    # Section 3: Federated fleet summary, remote_query() counts + Delta sensor stats
     # ============================================================================
     print("\n--- Federated: Fleet Summary ---")
     try:

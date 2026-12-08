@@ -1,4 +1,4 @@
-# Advanced Patterns - Neo4j JDBC Lakehouse Federation
+# Advanced Patterns: Neo4j Unity Catalog Connector
 
 Advanced Databricks notebooks that build on the four-step tutorial in
 [`../getting-started`](../getting-started). Run the tutorial first to load the
@@ -16,14 +16,15 @@ assume that baseline is already in place.
 For the materialization pattern (reading Neo4j via UC JDBC and writing managed Delta tables), see [`../getting-started/03-materialized-tables.ipynb`](../getting-started/03-materialized-tables.ipynb), which also shows how Unity Catalog tracks the materialized schema automatically.
 
 For programmatic versions of these flows, see [`../validation`](../validation).
-For local driver-level SQL-to-Cypher tests, see [`../driver-tests`](../driver-tests).
+The connector's own SQL-to-Cypher test suite lives in the
+[neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector) repo.
 
 ## Prerequisites
 
 ### 1. Connector JAR in a UC Volume
 
-Download the latest Neo4j JDBC Lakehouse Federation Connector from
-[neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags)
+Download the latest Neo4j Unity Catalog Connector JAR from
+[neo4j-unity-catalog-connector releases](https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest)
 and upload it to a UC Volume:
 
 ```sql
@@ -48,21 +49,25 @@ cp .env.sample .env
 `create_secrets.sh` stores Neo4j credentials plus shared UC, JDBC, and
 `LAKEHOUSE_SCHEMA` settings in the scope named by `DATABRICKS_SECRET_SCOPE`
 (default `neo4j-uc-demos`). The advanced notebooks read their connection and
-catalog configuration from that scope.
+catalog configuration from that scope. They read `neo4j-uc-demos` by name, so if
+you change the scope, also change `SECRET_SCOPE` in each notebook.
 
 ### 3. Cluster Requirements
 
 | Requirement | Metadata Sync (External API) | Federated Queries | Performance Diagnostics |
 |-------------|------------------------------|-------------------|------------------------|
-| Access mode | Any | **Single user** | **Single user** |
-| Neo4j UC JDBC connector | Not needed | Required | Required |
-| Neo4j Python driver | Required | Not needed | Not needed |
-| SafeSpark metaspace tuning | Not needed | **Required** | **Required** |
+| Access mode | Any | Standard or dedicated | **Dedicated (single user)** |
+| Neo4j Unity Catalog Connector | Not needed | Required | Required |
+| Neo4j Python driver | Required | Not needed | Required |
+| Neo4j Spark Connector | Not needed | Not needed | Required |
+| SafeSpark sandbox settings | Not needed | **Required** | **Required** |
 
-SafeSpark metaspace setting:
+SafeSpark sandbox settings:
 
 ```text
 spark.databricks.safespark.jdbcSandbox.jvm.maxMetaspace.mib 128
+spark.databricks.safespark.jdbcSandbox.jvm.xmx.mib 300
+spark.databricks.safespark.jdbcSandbox.size.default.mib 512
 ```
 
 ## Reference Documentation

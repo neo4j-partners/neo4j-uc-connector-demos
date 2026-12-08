@@ -1,12 +1,13 @@
-"""Connection setup and validation for getting-started notebooks.
+"""Stage `connection`: notebook parity for getting-started/01-neo4j-uc-connection-setup.ipynb.
 
-Creates the UC JDBC connection and validates the same remote_query() reads as
-getting-started/01-neo4j-uc-connection-setup.ipynb. It also prepares the Delta
-tables needed by downstream validation tasks.
+Creates the UC JDBC connection that loads the Neo4j Unity Catalog Connector
+JAR, then runs the notebook's remote_query() reads against Neo4j. It also
+loads sensor_readings into the tutorial schema and builds the lakehouse
+helper tables that later stages read.
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs the full notebook_parity job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage connection   # run this stage only
+    uv run python validate.py run                # run the full notebook_parity job
 """
 
 import sys
@@ -204,12 +205,12 @@ def record_query(
 
 
 def create_lakehouse_helper_tables(spark, cfg: Config, results: ValidationResults) -> None:
-    """Create Delta helper tables required by advanced-patterns/06.
+    """Create the Delta helper tables used by advanced-patterns/06 and the extras job.
 
     The getting-started notebooks use the tutorial schema. The advanced
-    notebook uses UC_CATALOG.LAKEHOUSE_SCHEMA for normalized Delta
-    tables, so validation creates those from the same uploaded CSV data instead
-    of assuming they already exist.
+    notebook and the federated regression script read normalized Delta tables
+    from UC_CATALOG.LAKEHOUSE_SCHEMA instead. Validation builds those tables
+    from the same uploaded CSV data rather than assuming they already exist.
     """
     lakehouse_fqn = cfg.lakehouse_fqn
     volume_path = cfg.volume_path

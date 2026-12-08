@@ -3,7 +3,8 @@
 # Provision a Databricks secret scope from .env values.
 #
 # Reads DATABRICKS_SECRET_SCOPE from .env, creates the scope if needed, and
-# stores each secret key's value from .env.
+# stores the .env value of each key in SECRET_KEYS. Keys with no value in .env
+# are skipped.
 #
 # Usage:
 #   ./create_secrets.sh            # Use DATABRICKS_PROFILE from .env

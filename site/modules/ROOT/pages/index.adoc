@@ -1,12 +1,98 @@
-= Neo4j + Databricks Lakehouse Federation
-:description: Query Neo4j graph data from Databricks through Unity Catalog JDBC, federated SQL, metadata synchronization, and Genie
+= Neo4j Unity Catalog Connector Demos
+:description: Query Neo4j graph data from Databricks with plain SQL through the Neo4j Unity Catalog Connector, then join it with Delta tables, sync metadata, and ask questions with Genie
 
 [.lead]
-This project shows how to use the https://github.com/neo4j-labs/neo4j-unity-catalog-connector[Neo4j Unity Catalog Connector] to query Neo4j graph data with SQL from Databricks. You write SQL against Neo4j as if it were a relational source. The Neo4j JDBC driver translates that SQL into Cypher, runs it against the graph, and returns the results as tables.
+Many companies keep important data in two places. Databricks holds the tables: transactions, sensor readings, and years of history. Neo4j holds the connections: which parts belong to which machine, which accounts share a phone number, which supplier feeds which plant.
 
-The connection works through Unity Catalog's JDBC support, so Neo4j access is governed by the same permissions, credentials, and audit controls as the rest of your lakehouse. Once connected, you can join Neo4j graph data with Delta tables in a single query.
+The most useful questions often need both. Answering them used to mean learning Cypher, Neo4j's query language. The other option was building a pipeline that copies graph data into the lakehouse.
 
-This repo also demonstrates how to make Neo4j schema visible in Databricks Catalog Explorer through metadata synchronization, and how to make Neo4j data queryable in plain English through Databricks AI/BI Genie. All queries shown in this repo ran on a live Databricks cluster running Runtime 17.3 LTS connected to Neo4j Aura. The output is real, not mocked.
+The https://github.com/neo4j-labs/neo4j-unity-catalog-connector[Neo4j Unity Catalog Connector] removes both steps. An analyst writes ordinary SQL in Databricks. The connector translates the Neo4j part of the query into Cypher, runs it on the graph, and returns plain rows. Databricks then joins those rows with Delta tables in the same query. The analyst gets one result table and never sees Cypher.
+
+The connector is read only. It is built for reading and combining data, not for changing the graph.
+
+== A Quick Example
+
+Take the question: "For each aircraft, what are the average readings of its sensors?" The aircraft, its systems, and its sensors are connected in Neo4j. The sensor readings live in a Delta table. One SQL statement answers it:
+
+[source,sql]
+----
+SELECT t.aircraftId, t.sensorId, AVG(r.value) AS avg_reading
+FROM remote_query('neo4j_connection',
+    query => 'SELECT a.aircraftId AS aircraftId, s.sensorId AS sensorId
+              FROM Aircraft a
+              NATURAL JOIN HAS_SYSTEM r1
+              NATURAL JOIN System sys
+              NATURAL JOIN HAS_SENSOR r2
+              NATURAL JOIN Sensor s'
+) AS t
+JOIN sensor_readings r ON r.sensorId = t.sensorId
+GROUP BY t.aircraftId, t.sensorId
+----
+
+The inner query reads like SQL. Each `NATURAL JOIN` on a relationship name becomes a hop through the graph. The connector turns it into `+MATCH (a:Aircraft)-[:HAS_SYSTEM]->(sys:System)-[:HAS_SENSOR]->(s:Sensor)+`. Databricks joins the result with the Delta readings. This is a simplified version of Query 1 in `getting-started/02-federated-queries.ipynb`.
+
+== Why It Is Valuable
+
+* *Answer questions that span both systems.* Relationships live in the graph and history lives in the lakehouse. One query now reaches both, so teams stop stitching results together by hand.
+* *No new language to learn.* Anyone who knows SQL can read graph data. The connector handles filters, aggregates, `GROUP BY`, `HAVING`, `ORDER BY`, and joins that map to graph traversals.
+* *No copy pipelines.* Data stays where it lives. Each query reads the live graph, so results are always current.
+* *One set of controls.* Neo4j access goes through a Unity Catalog connection. It uses the same secrets, permissions, and audit tools as the rest of the lakehouse.
+* *Each engine does what it does best.* Graph traversals and graph aggregates run inside Neo4j. Only the summarized rows travel back. Large scans and time-series math run on Delta.
+* *Works in the tools people already use.* Results show up in notebooks, the SQL editor, and AI/BI dashboards. Once graph data is materialized as Delta tables, Genie can answer plain-English questions over it.
+
+== Who It Helps
+
+[cols="1,2"]
+|===
+|Audience |What they get
+
+|Data analysts and SQL users
+|Graph data in plain SQL, with no Cypher to learn
+
+|BI and dashboard builders
+|Graph-based metrics next to lakehouse KPIs in AI/BI dashboards
+
+|Business users
+|Plain-English answers through Genie over materialized graph tables
+
+|Data engineers
+|Fewer pipelines to build and maintain, since most questions can read the graph directly
+
+|Data scientists and ML engineers
+|Graph features, such as connections and hierarchy depth, joined with training data in a notebook
+
+|Platform and governance teams
+|One control point for Neo4j credentials, permissions, and audit inside Unity Catalog
+
+|Neo4j and graph teams
+|Their graph reaches the whole company without writing a custom query for every request
+|===
+
+The pattern fits any domain where connections matter and history lives in tables. Examples include manufacturing, supply chain, fraud and risk, customer 360, and IT operations. This repo's aircraft digital twin demo shows the manufacturing and aviation case. See xref:07-example-use-cases.adoc[Example Use Cases] for more scenarios.
+
+== Why It Matters to Neo4j Customers
+
+* *More people get value from the graph.* Many Neo4j customers also run Databricks as their main analytics platform. With the connector, every SQL user in Databricks can read the graph.
+* *The graph joins the governed data estate.* The connector brings Neo4j into Unity Catalog instead of leaving it as a separate system.
+* *No duplicate copies.* Teams no longer need to export graph data into the lakehouse to make it usable. That means less pipeline work and no stale copies.
+* *Graph context makes lakehouse analytics better.* Relationships answer questions that flat tables struggle with, such as "what is connected to this failing part?" Joining that context with lakehouse history gives a fuller answer than either system alone.
+* *A possible path to native support.* The connector works today through a custom JDBC connection. First-class Lakehouse Federation support for Neo4j is a possible future direction. See <<what-first-class-federation-could-unlock>>.
+
+== Limitations
+
+* The connector is read only. It does not write to the graph.
+* User-authored derived-table subqueries such as `SELECT * FROM (...) alias` are not supported through the SQL surface.
+* Relationship property aggregation is not supported through the SQL surface.
+* Access control applies at the Unity Catalog connection level. Per-table permissions on individual Neo4j labels are not available.
+* The custom-driver JDBC connection reached Public Preview at Databricks Runtime 18.1 and Databricks SQL 2025.40. Below that milestone, custom JDBC on UC compute and `remote_query()` rely on Databricks preview features that must be enabled in the workspace.
+
+See xref:sql-reference.adoc[SQL Reference] for the full list of supported and unsupported SQL patterns.
+
+== What This Repo Contains
+
+This repo holds the demos, notebooks, validation jobs, and docs for the connector. The connector JAR itself is built and released from https://github.com/neo4j-labs/neo4j-unity-catalog-connector[neo4j-unity-catalog-connector].
+
+The project also shows how to make Neo4j's schema visible in Databricks Catalog Explorer through metadata synchronization. It shows how to make Neo4j data queryable in plain English through Databricks AI/BI Genie. All queries shown in this repo ran on a live Databricks cluster running Runtime 17.3 LTS connected to Neo4j Aura. The output is real, not mocked.
 
 == Setup Flow
 
@@ -19,7 +105,7 @@ Start with the root README and the `getting-started/` notebooks. The site explai
 |Requirement |Purpose
 
 |Custom JDBC on UC Compute
-|Loads the custom Neo4j JDBC connector JAR in a Unity Catalog connection
+|Loads the connector JAR in a Unity Catalog connection
 
 |`remote_query` table-valued function
 |Runs SQL against the UC connection from Databricks SQL
@@ -27,7 +113,7 @@ Start with the root README and the `getting-started/` notebooks. The site explai
 |Neo4j Aura instance
 |Stores the aircraft digital twin graph
 
-|Neo4j JDBC Lakehouse Federation Connector JAR
+|Neo4j Unity Catalog Connector JAR
 |Bundles the Neo4j JDBC driver, SQL-to-Cypher translator, and Spark subquery cleaner
 
 |SafeSpark memory settings
@@ -68,15 +154,15 @@ The `getting-started/` directory contains four notebooks that walk through the i
 |Materializes Neo4j node labels as managed Delta tables for unrestricted SQL and Genie access
 |===
 
-The dataset contains 20 aircraft, 160 sensors, 800 flights, and 172,800 sensor readings stored across Neo4j and Delta. See xref:dataset-schema.adoc[Dataset Schema] for the graph labels, relationship types, Delta table, and CSV inventory.
+The Neo4j graph contains 20 aircraft, 160 sensors, and 800 flights. The 172,800 sensor readings live only in a Delta table, not in Neo4j. See xref:dataset-schema.adoc[Dataset Schema] for the graph labels, relationship types, Delta table, and CSV inventory.
 
 == Integration Patterns
 
 === JDBC Connectivity
 
-Neo4j connects to Unity Catalog through a generic JDBC connection of `TYPE JDBC`, using the Neo4j JDBC driver with SQL-to-Cypher translation enabled. Databricks sends SQL, the driver translates it to Cypher, and Neo4j returns tabular results.
+Neo4j connects to Unity Catalog through a generic JDBC connection of `TYPE JDBC`. The connection loads the Neo4j Unity Catalog Connector with SQL-to-Cypher translation enabled. Databricks sends SQL. The connector translates it to Cypher, and Neo4j returns tabular results.
 
-The connection supports aggregate queries, row-level SELECT, GROUP BY, HAVING, ORDER BY, JOINs, schema discovery, and Spark DataFrame reads when the required SafeSpark settings and `customSchema` options are applied. See xref:sql-reference.adoc[SQL Reference] for the validated query patterns.
+The connection supports aggregate queries, row-level SELECT, GROUP BY, HAVING, ORDER BY, JOINs, Spark schema inference for `remote_query()` results, and Spark DataFrame reads when the required SafeSpark settings and `customSchema` options are applied. Schema inference does not make Neo4j labels browsable as tables in Catalog Explorer. See xref:sql-reference.adoc[SQL Reference] for the validated query patterns.
 
 === Federated Queries
 
@@ -108,6 +194,8 @@ These pages correspond to the tutorial and demonstration queries:
 * xref:05-fleet-health-dashboard.adoc[Query 5: Fleet Health Dashboard]
 * xref:06-genie-natural-language.adoc[Query 6: Natural Language Queries with Genie]
 
+Queries 1 through 5 run against the lakehouse tables that Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates.
+
 For broader scenarios, see xref:07-example-use-cases.adoc[Example Use Cases].
 
 == Going Further
@@ -117,9 +205,9 @@ For broader scenarios, see xref:07-example-use-cases.adoc[Example Use Cases].
 * xref:uc-integration-setup.adoc[UC Integration Setup] covers the connector JAR, SafeSpark tuning, secrets, connection creation, and query APIs.
 * xref:sql-reference.adoc[SQL Reference] covers supported SQL patterns and known limitations.
 
-== What First-Class Federation Would Unlock
+== What First-Class Federation Could Unlock
 
-The integration works today through Unity Catalog's custom JDBC connection. Elevating Neo4j to an officially supported Lakehouse Federation source as `TYPE NEO4J` would replace current workarounds with native platform capabilities:
+The connector works today through Unity Catalog's custom JDBC connection. Official Lakehouse Federation support for Neo4j as `TYPE NEO4J` is a possible future direction. It is not a current feature or a Databricks commitment. If it happens, it could add these native platform capabilities:
 
 * Foreign catalogs that expose Neo4j schema as a browsable three-level Unity Catalog namespace.
 * Table-level governance, data tagging, column lineage, and per-table audit logs.
@@ -127,7 +215,7 @@ The integration works today through Unity Catalog's custom JDBC connection. Elev
 * Genie and AI/BI dashboards querying Neo4j-backed foreign tables directly, without materialization as a prerequisite.
 * Native service principal and OAuth-oriented credential management.
 
-See xref:08-official-federation-catalog-governance.adoc[Catalog & Governance] and xref:09-official-federation-genie-analytics.adoc[Genie & AI/BI] for runnable Lakebase-based examples of the capabilities Neo4j would gain as an official federated source.
+See xref:08-official-federation-catalog-governance.adoc[Catalog & Governance] and xref:09-official-federation-genie-analytics.adoc[Genie & AI/BI] for runnable examples of these capabilities. Those pages use Lakebase, which is already an official federated source, as a stand-in for Neo4j.
 
 == References
 

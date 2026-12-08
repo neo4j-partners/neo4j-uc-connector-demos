@@ -1,6 +1,3 @@
-#databricks
-databricks.yml
-
 # Python
 __pycache__/
 *.py[cod]

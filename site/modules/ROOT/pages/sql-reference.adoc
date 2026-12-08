@@ -1,9 +1,9 @@
-= SQL Reference: Neo4j Federated JDBC UC Connection
+= SQL Reference: Neo4j Unity Catalog Connector
 :description: Complete reference for SQL patterns supported by the Neo4j JDBC SQL-to-Cypher translator through the Databricks JDBC UC connection
 
-This page documents the full set of SQL patterns validated against a live Neo4j Aura instance through the Neo4j Federated JDBC UC Connection, using the aircraft digital twin dataset (20 aircraft, 800 flights, 12 airports, 300 maintenance events, 514 delays).
+This page documents the full set of SQL patterns validated against a live Neo4j Aura instance through the Neo4j Unity Catalog Connector, using the aircraft digital twin dataset (20 aircraft, 800 flights, 12 airports, 300 maintenance events, 514 delays).
 
-Before every query, Spark sends a schema probe: `SELECT * FROM (your_query) SPARK_GEN_SUBQ_0 WHERE 1=0`. The spark cleaner JAR strips this wrapper automatically before the SQL-to-Cypher translator sees it. Every pattern listed as PASS survived both the probe and the live execution.
+Before every query, Spark sends a schema probe: `SELECT * FROM (your_query) SPARK_GEN_SUBQ_0 WHERE 1=0`. The connector strips this wrapper automatically before the SQL-to-Cypher translator sees it. Every pattern listed as PASS survived both the probe and the live execution.
 
 == Supported Patterns
 
@@ -110,10 +110,10 @@ Both projected and non-projected group keys are supported.
 |`SELECT COUNT(*) AS cnt FROM MaintenanceEvent WHERE fault IS NOT NULL GROUP BY severity`
 
 |JOIN + GROUP BY (non-projected key)
-|`SELECT COUNT(*) AS flight_count FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a GROUP BY a.code`
+|`SELECT COUNT(*) AS flight_count FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a GROUP BY a.iata`
 
 |JOIN + GROUP BY (projected key)
-|`SELECT a.code AS code, COUNT(*) AS flight_count FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a GROUP BY a.code`
+|`SELECT a.iata AS iata, COUNT(*) AS flight_count FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a GROUP BY a.iata`
 
 |COUNT(DISTINCT) in HAVING
 |`SELECT operator FROM Flight GROUP BY operator HAVING COUNT(DISTINCT origin) > 3`
@@ -158,19 +158,19 @@ NOTE: All aggregation support applies to node properties exposed through the JDB
 
 == Qualified Column Name Aliasing
 
-When you write `SELECT a.code`, the result column is named `a.code` (with the table prefix), not `code`. This breaks any downstream `df["code"]` reference in PySpark. Always add an explicit alias for qualified columns:
+When you write `SELECT a.iata`, the result column is named `a.iata` with the table prefix, not `iata`. This breaks any downstream `df["iata"]` reference in PySpark. Always add an explicit alias for qualified columns:
 
 [source,sql]
 ----
--- Produces column named "a.code" (breaks downstream references)
-SELECT a.code, COUNT(*) AS flight_count
+-- Produces column named "a.iata" (breaks downstream references)
+SELECT a.iata, COUNT(*) AS flight_count
 FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a
-GROUP BY a.code
+GROUP BY a.iata
 
--- Produces column named "code" (correct)
-SELECT a.code AS code, COUNT(*) AS flight_count
+-- Produces column named "iata" (correct)
+SELECT a.iata AS iata, COUNT(*) AS flight_count
 FROM Flight f NATURAL JOIN DEPARTS_FROM r NATURAL JOIN Airport a
-GROUP BY a.code
+GROUP BY a.iata
 ----
 
 Unqualified columns (`SELECT severity`) do not need this treatment.
@@ -188,12 +188,12 @@ When joining a `remote_query()` result with a Delta table, let Delta drive the j
 [source,sql]
 ----
 WITH neo4j_counts AS (
-    SELECT aircraftId, COUNT(*) AS maint_count
+    SELECT aircraftId, maint_count
     FROM remote_query('neo4j_connection',
         query => 'SELECT aircraftId, COUNT(*) AS maint_count
                   FROM MaintenanceEvent
-                  GROUP BY aircraftId')
-    GROUP BY aircraftId
+                  GROUP BY aircraftId
+                  HAVING COUNT(*) > 0')
 )
 SELECT d.aircraftId, n.maint_count
 FROM delta_aircraft_ref d
@@ -217,7 +217,7 @@ Pure `GROUP BY` without `HAVING` or `ORDER BY` intermittently returns 0 rows on 
 |Databricks strips quotes from LIKE string literals before the query reaches the JDBC driver. Use a `FORCE_CYPHER` hint with a Cypher `STARTS WITH` or `CONTAINS` clause instead.
 
 |User-authored derived-table subqueries (`SELECT * FROM (...) alias`)
-|Not supported. The translator generates invalid Cypher that treats the table alias as a node variable. The `SPARK_GEN_SUBQ_N` probe wrapping handled by the spark cleaner is separate internal plumbing; it does not represent general subquery support.
+|Not supported. The translator generates invalid Cypher that treats the table alias as a node variable. The connector strips Spark's own `SPARK_GEN_SUBQ_N` probe wrapper automatically. That cleanup does not add support for user-authored subqueries.
 |===
 
 == References

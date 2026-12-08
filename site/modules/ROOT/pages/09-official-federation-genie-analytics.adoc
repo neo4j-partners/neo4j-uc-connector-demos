@@ -1,8 +1,10 @@
 = What's Next: Genie & AI/BI
-:description: Natural language queries and live AI/BI dashboards on federated data, demonstrated with Lakebase as a reference for what Neo4j would gain as an official Databricks federated data source
+:description: Natural language queries and live AI/BI dashboards on federated data, demonstrated with Lakebase as a reference for what Neo4j could gain if it became an official Databricks federated data source
 
 [.lead]
-This guide uses Lakebase to demonstrate Genie natural language queries and AI/BI dashboard capabilities that Neo4j would gain as an official Databricks federated data source.
+This guide uses Lakebase to demonstrate Genie natural language queries and AI/BI dashboards on live federated data. Neo4j could gain these capabilities if it became an official Databricks federated data source.
+
+NOTE: This page describes a possible future direction. Official Lakehouse Federation support for Neo4j is not a current feature or a Databricks commitment. Lakebase stands in for Neo4j because it is already an official federated source. Every step on this page runs against Lakebase, not Neo4j.
 
 == Scenario 3: Genie
 
@@ -10,9 +12,11 @@ Genie is where official federation makes the biggest visible difference. A direc
 
 With Lakebase as an official federated source, a Genie Space can be pointed directly at the `lakebase_financial` catalog. An analyst types "Which asset manager holds the most shares overall?" and Genie translates that into SQL, runs it against the live Lakebase tables, and returns the answer, with no intermediate Delta table or freshness problem.
 
-With an official Neo4j integration, analysts point Genie directly at the graph database.
+With an official Neo4j integration, analysts could point Genie directly at the graph database. Today, Genie works with Neo4j data after it is materialized as Delta tables.
 
 === Setup
+
+This repo does not include the financial dataset. Supply your own data with the same four-table shape, loaded as described in xref:08-official-federation-catalog-governance.adoc[Catalog & Governance].
 
 *Requirements:* A Pro or Serverless SQL warehouse; `SELECT` privileges on the `lakebase_financial` catalog tables for the Genie Space author.
 
@@ -194,7 +198,7 @@ Reload the published dashboard. The Berkshire chart updates immediately. No pipe
 
 == What This Proves
 
-Each scenario is a concrete, runnable demonstration of a capability that Neo4j is working toward as an official federated data source.
+Each scenario is a concrete, runnable demonstration of a capability that Neo4j could gain as an official federated data source.
 
 [cols="1,2"]
 |===

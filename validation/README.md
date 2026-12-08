@@ -95,11 +95,13 @@ uv run python validate.py extras
 ## Prerequisites
 
 - `uv`
-- Databricks CLI installed and a configured profile (see `databricks.yml` for the target profile name)
+- Databricks CLI installed and a configured profile. `validate.py` reads the
+  profile name from `DATABRICKS_PROFILE` in the repo-root `.env`. Pass
+  `--profile <name>` to override it for a single command.
 - Access to a Databricks workspace with Unity Catalog enabled
 - An all-purpose cluster ID for the jobs
 - Neo4j Aura host, username, password, and database
-- Neo4j Unity Catalog connector JAR uploaded to a UC Volume
+- Neo4j Unity Catalog Connector JAR uploaded to a UC Volume
 - A UC Volume configured by `UC_CATALOG`, `UC_SCHEMA`, and `UC_VOLUME`
 
 The validation jobs create the Delta tables they need. They do not
@@ -126,8 +128,10 @@ From the repo root:
 needed, then copies the CSV files to
 `/Volumes/${UC_CATALOG}/${UC_SCHEMA}/${UC_VOLUME}/`. `run_00_load_graph.py`
 reads them on the cluster and writes the graph into Neo4j.
-`run_01_connection_setup.py` creates the tutorial `sensor_readings` table and
-the normalized lakehouse helper tables used by advanced-patterns/06.
+`run_01_connection_setup.py` builds the normalized lakehouse helper tables used
+by advanced-patterns/06. Both `run_01_connection_setup.py` and
+`run_02_federated_queries.py` load the tutorial `sensor_readings` table, so each
+stage can run on its own.
 
 ## Quick Start
 
@@ -184,10 +188,10 @@ uv run python validate.py run --skip-deploy
 uv run python validate.py stage federated --skip-deploy
 ```
 
-To target a non-default bundle target:
+The bundle ships with a single `dev` target. To run against another target, add it under `targets:` in the repo-root `databricks.yml`, then pass its name:
 
 ```bash
-uv run python validate.py run --target prod
+uv run python validate.py run --target <name>
 ```
 
 ## Metadata
@@ -241,7 +245,7 @@ uv run python validate.py stage connection       # deploy + run one stage job
 uv run python validate.py run --skip-deploy      # rerun without redeploying
 uv run python validate.py stage federated --dry-run
 uv run python validate.py env                    # show resolved non-secret bundle vars
-uv run python validate.py run --target prod      # use a non-default bundle target
+uv run python validate.py run --target <name>    # use a target you added to databricks.yml
 ```
 
 Data and secrets setup (run from the repo root, not `validation/`):
@@ -251,12 +255,12 @@ Data and secrets setup (run from the repo root, not `validation/`):
 ./create_secrets.sh
 ```
 
-## Driver Tests Split
+## Connector Test Coverage
 
-Driver-level SQL translation coverage lives in
-[`../driver-tests`](../driver-tests). This Spark suite keeps the Databricks
-behaviors: `remote_query()` schema inference, Spark execution, and joins
-between remote Neo4j results and Delta lakehouse tables.
+The connector's own SQL-to-Cypher translation tests live in the
+[neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector) repo. This suite covers
+Databricks behavior: `remote_query()` schema inference, Spark execution, and
+joins between remote Neo4j results and Delta lakehouse tables.
 
 ## Notes
 

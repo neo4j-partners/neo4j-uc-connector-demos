@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Deploy, run, and debug Neo4j UC validation stages.",
+        description="Deploy and run the Neo4j Unity Catalog Connector validation jobs.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -49,14 +49,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_check_local = sub.add_parser(
         "check-local",
-        help="Run local lint, compile, and removed-pattern checks.",
+        help="Run uv sync, ruff, py_compile, and the pattern check locally.",
     )
     add_check_options(p_check_local)
     p_check_local.set_defaults(func=cmd_check_local)
 
     p_pattern = sub.add_parser(
         "pattern-check",
-        help="Check validation scripts for removed connector patterns.",
+        help="Fail if validation scripts use retired read patterns or helpers.",
     )
     p_pattern.set_defaults(func=cmd_pattern_check)
 
@@ -75,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_env = sub.add_parser(
         "env",
-        help="Print resolved non-secret bundle variables from ../.env.",
+        help="Print the profile, target, and non-secret bundle variables from .env.",
     )
     add_bundle_options(p_env)
     p_env.set_defaults(func=cmd_env)

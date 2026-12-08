@@ -21,9 +21,9 @@ This provides:
 - **Common catalog plane:** Teams using Unity Catalog as their governed
   inventory can see lakehouse tables and external graph entities in one place.
 
-## What This Proves
+## What Has Been Validated
 
-The metadata synchronization validation proves that:
+The metadata synchronization validation jobs in this repo confirm that:
 
 - Databricks jobs can discover live Neo4j schema from the graph.
 - Neo4j node labels and relationship types can be represented in Unity Catalog
@@ -34,18 +34,18 @@ The metadata synchronization validation proves that:
 - Unity Catalog can list and verify registered external graph metadata after
   creation.
 
-It does **not** prove query federation by itself. Query federation is validated
-separately by the JDBC and `remote_query()` validation scripts. Metadata
-synchronization proves the governance and catalog registration side of the Neo4j
-and Unity Catalog integration.
+Metadata synchronization does **not** cover query federation. The JDBC and
+`remote_query()` validation scripts test query federation separately. Metadata
+synchronization covers the governance and catalog registration side of the
+integration.
 
 ## What Is Metadata Synchronization?
 
 When Databricks refers to "Unity Catalog metadata synchronization," they mean making the schema structure of an external data source (Neo4j) visible as first-class objects within Unity Catalog's three-level namespace (`catalog.schema.table`). This enables:
 
 - **Discoverability:** Users browse Neo4j node labels and relationship types in Catalog Explorer alongside Delta tables
-- **Governance:** Fine-grained access control (USE_CATALOG, USE_SCHEMA, SELECT) on Neo4j objects
-- **Lineage tracking:** Data lineage from Neo4j through downstream Spark jobs and dashboards
+- **Governance:** Native foreign catalogs support fine-grained access control (USE_CATALOG, USE_SCHEMA, SELECT) on individual objects. The custom Neo4j sync in this repo registers metadata only. Access to live Neo4j data stays at the connection level.
+- **Lineage tracking:** Native foreign catalogs track lineage from the source through downstream Spark jobs and dashboards. The custom Neo4j sync in this repo does not add automatic lineage for live Neo4j reads.
 - **Schema documentation:** Column types, descriptions, and tags managed centrally in UC
 
 This is distinct from what the existing JDBC connection provides. The JDBC connection (`CREATE CONNECTION ... TYPE JDBC`) registers credentials and a driver; it does not expose Neo4j's schema as browsable UC objects.
@@ -54,13 +54,13 @@ This is distinct from what the existing JDBC connection provides. The JDBC conne
 
 ## How This Differs from the Existing JDBC Integration
 
-| Aspect | JDBC Connection (Current) | Metadata Sync (Needed) |
+| Aspect | JDBC Connection | Metadata Sync |
 |--------|--------------------------|----------------------|
-| What's registered in UC | A `CONNECTION` object only | Catalog + schemas + tables + columns as UC objects |
-| Schema browsing in Catalog Explorer | No | Yes |
-| Access control granularity | Connection-level only | Table-level and column-level |
-| Lineage tracking | No | Yes |
-| Query model | `spark.read.format('jdbc').option('databricks.connection', ...)` | Could also support `SELECT * FROM neo4j_catalog.graph.persons` |
+| What's registered in UC | A `CONNECTION` object only | External metadata objects for each label and relationship type. Materialized labels also become Delta tables. |
+| Schema browsing in Catalog Explorer | No | Only for labels materialized as Delta tables |
+| Access control granularity | Connection-level only | Connection-level only for live Neo4j data. Materialized Delta copies support table-level and column-level grants. |
+| Lineage tracking | No | Registration only. Lineage edges must be added through the External Lineage API. Materialized Delta copies get automatic lineage. |
+| Query model | `remote_query('neo4j_connection', ...)` or `spark.read.format('jdbc').option('databricks.connection', ...)` | `SELECT * FROM neo4j_metadata.nodes.aircraft` when labels are materialized as Delta tables (Approach 3) |
 
 ---
 
@@ -76,7 +76,7 @@ Neo4j is **not** on the supported list. Additionally, the JDBC connection type e
 
 > "Foreign catalogs are not supported with JDBC connections."
 
-This means we must build a custom metadata sync pipeline.
+Metadata sync for Neo4j therefore requires a custom pipeline.
 
 ---
 
@@ -103,17 +103,33 @@ Example output structure:
 {
   "Aircraft": {
     "type": "node",
-    "count": 60,
+    "count": 20,
     "properties": {
-      "aircraftId": {"type": "STRING", "indexed": true, "unique": true, "existence": false},
+      "aircraftId": {"type": "STRING", "indexed": true, "unique": false, "existence": false},
       "manufacturer": {"type": "STRING", "indexed": false, "unique": false, "existence": false},
       "model": {"type": "STRING", "indexed": false, "unique": false, "existence": false},
       "icao24": {"type": "STRING", "indexed": false, "unique": false, "existence": false}
     },
     "relationships": {
+      "OPERATES_FLIGHT": {
+        "direction": "out",
+        "count": 800,
+        "labels": ["Flight"],
+        "properties": {}
+      }
+    }
+  },
+  "Flight": {
+    "type": "node",
+    "count": 800,
+    "properties": {
+      "flightId": {"type": "STRING", "indexed": true, "unique": false, "existence": false},
+      "origin": {"type": "STRING", "indexed": false, "unique": false, "existence": false}
+    },
+    "relationships": {
       "DEPARTS_FROM": {
         "direction": "out",
-        "count": 2400,
+        "count": 800,
         "labels": ["Airport"],
         "properties": {}
       }
@@ -140,7 +156,7 @@ These use older internal type names (`String`, `Long`, `Double`) instead of Cyph
 
 > **Note:** Some documentation references `sourceNodeLabels` and `targetNodeLabels` as
 > output columns for `db.schema.relTypeProperties()`, but these are **not available** on
-> Neo4j 5.x Aura (verified on 5.27-aura). To discover relationship source/target patterns,
+> Neo4j 5.x Aura. Tested with Neo4j Aura 5.27. To discover relationship source/target patterns,
 > use `apoc.meta.schema()` or `db.schema.visualization()` instead.
 
 ### Constraints and Indexes
@@ -188,12 +204,12 @@ SHOW INDEXES YIELD *
 
 Neo4j's graph model (labels, relationships, properties) must be mapped to UC's relational model (catalogs, schemas, tables, columns).
 
-### Proposed Mapping
+### Mapping
 
 ```
 Unity Catalog                  Neo4j
 ─────────────                  ─────
-Catalog: neo4j_catalog    →    Neo4j database
+Catalog: neo4j_metadata   →    Neo4j database
   Schema: nodes           →    Node labels namespace
     Table: aircraft        →    :Aircraft label
       Column: aircraftId   →    aircraftId property (STRING)
@@ -207,7 +223,7 @@ Catalog: neo4j_catalog    →    Neo4j database
       Column: ...          →    Relationship properties
 ```
 
-### Design Decisions
+### Mapping Rules
 
 1. **One table per node label:** Each Neo4j label maps to a UC table in the `nodes` schema
 2. **One table per relationship type:** Each relationship type maps to a UC table in the `relationships` schema, with `source_id` and `target_id` columns plus any relationship properties
@@ -227,7 +243,7 @@ PERMISSION_DENIED: User does not have CREATE EXTERNAL METADATA on Metastore
 
 ### Why the grant requires a cluster job
 
-`CREATE_EXTERNAL_METADATA` is a metastore-level grant, but it must be issued via SQL on a workspace host. The account-level host (`accounts.azuredatabricks.net`) does not serve the Unity Catalog permissions endpoint needed for this grant. The reliable path is a one-shot PySpark job on an all-purpose cluster, which runs with the submitting user's workspace identity:
+`CREATE_EXTERNAL_METADATA` is a metastore-level grant, but it must be issued via SQL on a workspace host. The account-level host is the account console URL for your cloud, such as `accounts.azuredatabricks.net` on Azure. It does not serve the Unity Catalog permissions endpoint needed for this grant. The reliable path is a one-shot PySpark job on an all-purpose cluster, which runs with the submitting user's workspace identity:
 
 ```python
 from pyspark.sql import SparkSession
@@ -264,7 +280,7 @@ uv run python validate.py metadata --skip-deploy
 
 ## Implementation Approaches
 
-There are three approaches to register Neo4j metadata in Unity Catalog, each with different tradeoffs.
+There are three approaches to register Neo4j metadata in Unity Catalog, each with different tradeoffs. This repo includes working notebooks for Approach 2 and Approach 3. Approach 1 is described for reference and is not implemented in this repo.
 
 ### Approach 1: UC Tables API (Register as External Tables)
 
@@ -275,7 +291,7 @@ Register Neo4j labels/relationships as `EXTERNAL` or `FOREIGN` table entries in 
 ```json
 {
   "name": "aircraft",
-  "catalog_name": "neo4j_catalog",
+  "catalog_name": "neo4j_metadata",
   "schema_name": "nodes",
   "table_type": "EXTERNAL",
   "data_source_format": "JSON",
@@ -288,10 +304,10 @@ Register Neo4j labels/relationships as `EXTERNAL` or `FOREIGN` table entries in 
   "properties": {
     "neo4j.label": "Aircraft",
     "neo4j.database": "neo4j",
-    "neo4j.node_count": "60",
+    "neo4j.node_count": "20",
     "neo4j.connection": "neo4j_connection"
   },
-  "comment": "Neo4j :Aircraft node label (60 nodes)"
+  "comment": "Neo4j :Aircraft node label (20 nodes)"
 }
 ```
 
@@ -302,22 +318,22 @@ Register Neo4j labels/relationships as `EXTERNAL` or `FOREIGN` table entries in 
 - Can be queried via SQL `INFORMATION_SCHEMA`
 
 **Cons:**
-- `EXTERNAL` tables require a `storage_location`, which would need a workaround or placeholder
-- May not support actual query routing back to Neo4j without additional plumbing
+- `EXTERNAL` tables require a `storage_location`. Neo4j data has no storage location to point to.
+- Registering a table does not by itself route queries back to Neo4j
 - Table metadata becomes stale if Neo4j schema changes (requires re-sync)
 
 **Prerequisite steps:**
 ```bash
 # 1. Create catalog
 POST /api/2.1/unity-catalog/catalogs
-{"name": "neo4j_catalog", "comment": "Neo4j graph database metadata"}
+{"name": "neo4j_metadata", "comment": "Neo4j graph database metadata"}
 
 # 2. Create schemas
 POST /api/2.1/unity-catalog/schemas
-{"name": "nodes", "catalog_name": "neo4j_catalog", "comment": "Neo4j node labels"}
+{"name": "nodes", "catalog_name": "neo4j_metadata", "comment": "Neo4j node labels"}
 
 POST /api/2.1/unity-catalog/schemas
-{"name": "relationships", "catalog_name": "neo4j_catalog", "comment": "Neo4j relationship types"}
+{"name": "relationships", "catalog_name": "neo4j_metadata", "comment": "Neo4j relationship types"}
 
 # 3. Register tables (one per label/relationship type)
 POST /api/2.1/unity-catalog/tables
@@ -335,13 +351,13 @@ Register Neo4j objects as external metadata entries, designed for systems outsid
   "name": "Aircraft",
   "system_type": "OTHER",
   "entity_type": "NodeLabel",
-  "description": "Aircraft node label in Neo4j (60 nodes, 4 properties)",
+  "description": "Aircraft node label in Neo4j (20 nodes, 4 properties)",
   "columns": ["aircraftId", "manufacturer", "model", "icao24"],
   "url": "neo4j+s://your-host:7687",
   "properties": {
     "neo4j.database": "neo4j",
     "neo4j.label": "Aircraft",
-    "neo4j.node_count": "60",
+    "neo4j.node_count": "20",
     "neo4j.property.aircraftId.type": "STRING",
     "neo4j.property.aircraftId.indexed": "true",
     "neo4j.property.aircraftId.unique": "true",
@@ -378,12 +394,12 @@ df = (spark.read.format("jdbc")
       .load())
 
 # Write to UC as a managed Delta table; schema is registered automatically
-df.write.format("delta").mode("overwrite").saveAsTable("neo4j_catalog.nodes.aircraft")
+df.write.format("delta").mode("overwrite").saveAsTable("neo4j_metadata.nodes.aircraft")
 ```
 
 **Pros:**
 - Full UC integration: tables, columns, types, statistics, lineage all work automatically
-- Data is queryable via standard SQL (`SELECT * FROM neo4j_catalog.nodes.aircraft`)
+- Data is queryable via standard SQL (`SELECT * FROM neo4j_metadata.nodes.aircraft`)
 - Delta features (time travel, ACID transactions, optimization) apply
 - No custom sync code for metadata; schema is inferred from the DataFrame
 - Uses the same UC JDBC connection as federation, so the metadata sync follows the same connector path as the query notebooks
@@ -397,15 +413,15 @@ df.write.format("delta").mode("overwrite").saveAsTable("neo4j_catalog.nodes.airc
 
 ---
 
-## Recommended Architecture
+## Sync Pipeline Architecture
 
-A hybrid approach combining metadata registration with query routing:
+A sync pipeline registers Neo4j metadata in Unity Catalog. Queries continue to run through the existing JDBC connection.
 
 ```
 ┌──────────────────────────────────────────────────────┐
 │                    Unity Catalog                      │
 │                                                       │
-│  neo4j_catalog                                        │
+│  neo4j_metadata                                       │
 │  ├── nodes (schema)                                   │
 │  │   ├── aircraft  ← metadata registered via API      │
 │  │   ├── flight    ← metadata registered via API      │
@@ -441,46 +457,41 @@ A hybrid approach combining metadata registration with query routing:
 
 ### Sync Pipeline Steps
 
-1. **Introspect Neo4j schema**: Call `db.schema.nodeTypeProperties()` and `db.schema.relTypeProperties()` through the Neo4j UC connector/JDBC path
+1. **Introspect Neo4j schema**: Call `db.schema.nodeTypeProperties()` and `db.schema.relTypeProperties()` with the Neo4j Python driver. The metadata sync notebook and validation script use this path. Running these procedures through `remote_query()` with the `FORCE_CYPHER` hint is untested in this repo.
 2. **Map to UC model**: Convert labels → tables, properties → columns, Neo4j types → UC types
 3. **Register metadata in UC**: Use Tables REST API or External Metadata API
 4. **Optionally materialize data**: Write high-value labels as Delta tables for SQL querying
 5. **Schedule periodic sync**: Run as a Databricks job to detect schema changes
 
-### Sync Pipeline Implementation Sketch
+### Example: Sync Pipeline Steps in Python
+
+The following example shows the shape of steps 1 through 3. It is a starting point, not a complete pipeline. For working code, see the notebooks listed in [Related Notebooks](#related-notebooks).
+
+Note how the functions fit together:
+
+- `get_neo4j_schema` returns rows from the built-in `db.schema` procedures.
+- `schema_to_uc_tables` expects the map returned by `apoc.meta.schema()`, shown in [Primary: apoc.meta.schema()](#primary-apocmetaschema-apoc-core-richest-single-call). Adapt one side to match the other.
+- `register_table` calls the Tables API from Approach 1. That API requires a `storage_location` for `EXTERNAL` tables, which this example does not set.
 
 ```python
 import requests
 import json
+from neo4j import GraphDatabase
 
-# --- Step 1: Introspect Neo4j through UC JDBC ---
+# --- Step 1: Introspect Neo4j with the Python driver ---
 
-def run_remote_query(spark, connection_name, query):
-    """Run a Neo4j-side metadata query through Databricks remote_query()."""
-    escaped = query.replace("'", "''")
-    return spark.sql(f"""
-        SELECT * FROM remote_query('{connection_name}',
-            query => '{escaped}')
-    """)
-
-def get_neo4j_schema(spark, connection_name):
-    """Extract label and relationship property metadata through UC JDBC."""
-    node_props = run_remote_query(
-        spark,
-        connection_name,
-        """/*+ NEO4J FORCE_CYPHER */
-        CALL db.schema.nodeTypeProperties()
-        YIELD nodeLabels, propertyName, propertyTypes, mandatory
-        RETURN nodeLabels, propertyName, propertyTypes, mandatory"""
-    ).collect()
-    rel_props = run_remote_query(
-        spark,
-        connection_name,
-        """/*+ NEO4J FORCE_CYPHER */
-        CALL db.schema.relTypeProperties()
-        YIELD relType, propertyName, propertyTypes, mandatory
-        RETURN relType, propertyName, propertyTypes, mandatory"""
-    ).collect()
+def get_neo4j_schema(uri, user, password, database="neo4j"):
+    """Extract label and relationship property metadata with the Neo4j Python driver."""
+    with GraphDatabase.driver(uri, auth=(user, password)) as driver:
+        with driver.session(database=database) as session:
+            node_props = [
+                record.data()
+                for record in session.run("CALL db.schema.nodeTypeProperties()")
+            ]
+            rel_props = [
+                record.data()
+                for record in session.run("CALL db.schema.relTypeProperties()")
+            ]
     return {"nodes": node_props, "relationships": rel_props}
 
 # --- Step 2: Map to UC model ---
@@ -554,12 +565,12 @@ After registration, verify metadata visibility:
 -- Check registered tables
 SELECT table_catalog, table_schema, table_name, table_type, comment
 FROM system.information_schema.tables
-WHERE table_catalog = 'neo4j_catalog'
+WHERE table_catalog = 'neo4j_metadata'
 ORDER BY table_schema, table_name;
 
 -- Check column definitions
 SELECT table_name, column_name, data_type, is_nullable, comment
-FROM neo4j_catalog.information_schema.columns
+FROM neo4j_metadata.information_schema.columns
 WHERE table_schema = 'nodes'
 ORDER BY table_name, ordinal_position;
 
@@ -578,25 +589,21 @@ GET /api/2.0/lineage-tracking/external-metadata
 
 ---
 
-## Open Questions
+## Current Limitations
 
-1. **Which registration API to use?** The Tables API provides richer integration (INFORMATION_SCHEMA, access control) but requires a `storage_location` for EXTERNAL tables. The External Metadata API is purpose-built for external systems but has limited column type support and no INFORMATION_SCHEMA visibility. Need to clarify with Databricks which they recommend for this use case.
+1. **No registration API covers every need.** The Tables API appears in `INFORMATION_SCHEMA` and supports table-level grants. It requires a `storage_location` for `EXTERNAL` tables. The External Metadata API is built for external systems. It stores no per-column types and does not appear in `INFORMATION_SCHEMA`.
 
-2. **Query routing:** Registering metadata makes Neo4j objects visible in UC, but does clicking a table in Catalog Explorer route queries back to Neo4j via the JDBC connection? Or is this metadata-only with queries still requiring explicit `spark.read.format('jdbc')` calls? If the former, how is the mapping configured?
+2. **Registered metadata does not route queries.** Registering metadata makes Neo4j objects visible in Unity Catalog. Queries against live Neo4j data still go through `remote_query()` or the DataFrame API with the UC connection.
 
-3. **Sync frequency:** How often should the schema be re-synced? Neo4j schemas evolve dynamically (new labels/properties appear when data is written). Options: on-demand, scheduled (hourly/daily), or event-driven (Neo4j triggers).
+3. **Registered metadata is a snapshot.** Neo4j schemas change as data is written, because new labels and properties appear without a schema migration. Re-run the sync job on demand or on a schedule to pick up changes.
 
-4. **Multi-label nodes:** A node with labels `:Person:Actor` has properties that span both labels. Should these be represented as separate tables with shared columns, or as a combined table?
-
-5. **Relationship connectivity:** Should the `relationships` schema tables include `source_label` and `target_label` columns, or should this be captured only in table metadata/comments?
-
-6. **Delta materialization scope:** Which labels/relationships should be materialized as Delta tables vs. metadata-only entries? Materializing everything may be impractical for large graphs.
+4. **Materializing every label can be impractical for large graphs.** Choose which labels and relationship types to copy as Delta tables. Register the rest as metadata only.
 
 ---
 
 ## Related Notebooks
 
-Two notebooks in `advanced-patterns/` implement the approaches described above:
+Two notebooks implement Approach 2 and Approach 3:
 
 | Notebook | Implements | What It Does |
 |----------|-----------|--------------|

@@ -1,8 +1,8 @@
 # Notebook-parity validation job.
 #
-# Runs the same Python scripts as `validation/validate.py run`, but as a
-# declarative DAB resource. Deploy with `databricks bundle deploy` and run with
-# `databricks bundle run notebook_parity`.
+# Runs the validation scripts that mirror getting-started notebooks 00-03 and
+# advanced-patterns notebooks 05 and 06. Deploy and run it from validation/ with
+# `uv run python validate.py run`.
 resources:
   jobs:
     notebook_parity:

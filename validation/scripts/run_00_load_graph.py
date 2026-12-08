@@ -1,21 +1,21 @@
 """Load the full aircraft digital twin graph into Neo4j.
 
+Stage `load-graph`: notebook parity for getting-started/00-load-graph.ipynb.
 Clears all existing data, creates indexes, loads all node types and
 relationship types from CSV files in the UC Volume, and verifies node counts.
 
-This script is a prerequisite for all subsequent validation scripts.
-Run it once before running any of the query validation scripts.
+The other validation stages read this graph, so run this stage first.
 
 Sections:
   1. Clear existing Neo4j data
   2. Create indexes
   3. Load all node types from CSV
   4. Load all relationship types from CSV
-  5. Verify node and relationship counts
+  5. Verify node counts
 
-Usage (via the DAB job):
-    uv run python validate.py run                # runs the full notebook_parity job
-    databricks bundle run notebook_parity        # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage load-graph   # run this stage only
+    uv run python validate.py run                # run the full notebook_parity job
 """
 
 import sys

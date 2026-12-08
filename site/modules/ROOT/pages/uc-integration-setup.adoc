@@ -1,8 +1,8 @@
-= Deep Dive: Setting Up the Neo4j Federated JDBC UC Connection
+= Deep Dive: Setting Up the Neo4j UC Connection
 :description: Step-by-step walkthrough of connecting Neo4j to Databricks Unity Catalog via JDBC, including SafeSpark tuning, SQL-to-Cypher translation, and validated query patterns
 
 [.lead]
-The federated queries in this guide depend on a Neo4j Federated JDBC UC Connection. Getting that connection working required solving a SafeSpark sandbox memory issue in collaboration with Databricks engineering. This section walks through the setup from connector JAR upload to validated queries.
+The federated queries in this guide depend on a Unity Catalog JDBC connection that loads the Neo4j Unity Catalog Connector. The steps below run from connector JAR upload to validated queries. The SafeSpark memory settings in the first step are required for the connection to work.
 
 == Required: SafeSpark Memory Configuration
 
@@ -129,7 +129,7 @@ Two preview features must be enabled in the Databricks workspace:
 
 === JDBC Driver JAR
 
-The Neo4j JDBC Lakehouse Federation Connector ships as a single shaded JAR that needs to be uploaded to a Unity Catalog Volume:
+The Neo4j Unity Catalog Connector ships as a single shaded JAR that needs to be uploaded to a Unity Catalog Volume:
 
 [cols="1,2"]
 |===
@@ -139,7 +139,7 @@ The Neo4j JDBC Lakehouse Federation Connector ships as a single shaded JAR that 
 |A shaded (fat) JAR bundling the Neo4j JDBC driver, SQL-to-Cypher translation engine, and Spark subquery cleaner into a single artifact
 |===
 
-Download the latest release from https://github.com/neo4j-labs/neo4j-unity-catalog-connector/tags[neo4j-unity-catalog-connector releases] and upload it to a UC Volume path, for example `/Volumes/catalog/schema/jars/`. The `CREATE CONNECTION` statement references this path directly, so the Volume must be accessible from the cluster.
+Download the latest release from https://github.com/neo4j-labs/neo4j-unity-catalog-connector/releases/latest[neo4j-unity-catalog-connector releases] and upload it to a UC Volume path, for example `/Volumes/catalog/schema/jars/`. The `CREATE CONNECTION` statement references this path directly, so the Volume must be accessible from the cluster.
 
 === Credentials in Databricks Secrets
 
@@ -156,7 +156,7 @@ UC_CATALOG = dbutils.secrets.get(SCOPE_NAME, "UC_CATALOG")
 
 `create_secrets.sh` reads `.env` and configures these secrets using the Databricks CLI.
 
-== Creating the Neo4j Federated JDBC UC Connection
+== Creating the Neo4j UC Connection
 
 With the prerequisites in place, the connection is a single SQL statement:
 
@@ -185,7 +185,7 @@ NOTE: `java_dependencies` only accepts UC Volume paths. Cluster-installed librar
 
 The JDBC URL includes `enableSQLTranslation=true` as a query parameter. This activates the driver's built-in SQL-to-Cypher translator, which is what makes the whole federation approach work. Without it, the driver expects native Cypher and Spark's SQL queries would fail.
 
-The `externalOptionsAllowList` property is significant. By default, Neo4j Federated JDBC UC Connections only allow connection-level options. Adding `customSchema` to the allow list lets individual queries specify their own schema, which turns out to be mandatory for Neo4j (explained in the next section).
+The `externalOptionsAllowList` property is significant. By default, UC JDBC connections only allow connection-level options. Adding `customSchema` to the allow list lets individual queries specify their own schema. The DataFrame API requires this for Neo4j. The next section explains why.
 
 To verify the connection was created correctly:
 
@@ -243,11 +243,11 @@ df = spark.read.format("jdbc") \
     .load()
 ----
 
-Every query through the Neo4j Federated JDBC UC Connection needs `customSchema`. There are no exceptions. The column names in the schema must match the aliases in the SQL query, and the types must match what Neo4j returns (typically `LONG` for counts, `STRING` for text properties, `DOUBLE` for floating-point values).
+Every DataFrame API query through the Neo4j UC connection needs `customSchema`. The column names in the schema must match the aliases in the SQL query, and the types must match what Neo4j returns (typically `LONG` for counts, `STRING` for text properties, `DOUBLE` for floating-point values).
 
 == Two Ways to Query
 
-Once the connection exists, there are two ways to use it. **`remote_query()` is the recommended pattern** — it is pure SQL, supports single-statement joins with Delta tables, and is what the getting-started notebooks use. The DataFrame API is a secondary option for cases that need fine-grained PySpark control or hit a `remote_query()` limitation.
+Once the connection exists, there are two ways to use it. **`remote_query()` is the recommended pattern.** It is pure SQL and supports single-statement joins with Delta tables. The getting-started notebooks use it. The DataFrame API is a secondary option for cases that need fine-grained PySpark control or hit a `remote_query()` limitation.
 
 === remote_query() SQL Function (recommended)
 
@@ -261,9 +261,9 @@ SELECT * FROM remote_query(
 )
 ----
 
-Databricks sends the inner SQL string verbatim through the UC connection. On the Neo4j side, the JDBC driver's SQL-to-Cypher translator parses the SQL and emits Cypher. Because the result is a SQL relation, it can be joined with Delta tables in the same `spark.sql(...)` call — single-statement federation. `remote_query()` also handles schema inference internally, so `customSchema` is not required.
+Databricks sends the inner SQL string verbatim through the UC connection. On the Neo4j side, the JDBC driver's SQL-to-Cypher translator parses the SQL and emits Cypher. Because the result is a SQL relation, it can be joined with Delta tables in the same `spark.sql(...)` call. This is single-statement federation. `remote_query()` also handles schema inference internally, so `customSchema` is not required.
 
-NOTE: `remote_query()` has a result-reuse bug that can return an empty result set for pure `GROUP BY` queries on warm clusters. Adding `HAVING COUNT(*) > 0` is semantically a no-op but forces re-evaluation. See xref:troubleshooting.adoc[Troubleshooting] for details.
+NOTE: `remote_query()` can return an empty result set for pure `GROUP BY` queries on warm clusters because of result caching. Adding `HAVING COUNT(*) > 0` does not change the result but forces re-evaluation. See xref:troubleshooting.adoc[Troubleshooting] for details.
 
 === Spark DataFrame API
 
@@ -285,7 +285,7 @@ df.show()
 # +----+
 ----
 
-This returns a standard Spark DataFrame and is useful when you need PySpark transformations between the Neo4j read and the join — for example, conditional logic, multiple intermediate DataFrames, or programmatic schema handling. The DataFrame API requires `customSchema` on every read (see the previous section).
+This returns a standard Spark DataFrame. It is useful when you need PySpark transformations between the Neo4j read and the join. Examples include conditional logic, multiple intermediate DataFrames, and programmatic schema handling. The DataFrame API requires `customSchema` on every read (see the previous section).
 
 For the complete validated pattern list, SQL translation examples, and unsupported patterns, see xref:sql-reference.adoc[SQL Reference].
 
@@ -298,16 +298,16 @@ Both federation methods have a place. The right choice depends on the query patt
 |Use Case |Recommended Method
 
 |Aggregate analytics (COUNT, SUM, AVG, MIN, MAX)
-|Neo4j Federated JDBC UC Connection via `remote_query()` or DataFrame API
+|Neo4j UC connection via `remote_query()` or DataFrame API
 
 |GROUP BY / HAVING analytics
-|Neo4j Federated JDBC UC Connection via `remote_query()` or DataFrame API
+|Neo4j UC connection via `remote_query()` or DataFrame API
 
 |Graph traversal counts (flights per airport, maintenance per system)
-|Neo4j Federated JDBC UC Connection with NATURAL JOIN
+|Neo4j UC connection with NATURAL JOIN
 
 |Row-level data access (list all aircraft, all flights)
-|Neo4j Federated JDBC UC Connection via `remote_query()` or DataFrame API
+|Neo4j UC connection via `remote_query()` or DataFrame API
 
 |Complex Cypher (variable-length paths, graph algorithms)
 |Outside this UC JDBC SQL demo
@@ -316,15 +316,15 @@ Both federation methods have a place. The right choice depends on the query patt
 |Outside this UC JDBC SQL demo
 
 |Ad-hoc graph exploration
-|Neo4j Federated JDBC UC Connection via `remote_query()`
+|Neo4j UC connection via `remote_query()`
 |===
 
-The federated queries in this guide use Neo4j Federated JDBC UC Connection through `remote_query()` for graph traversal, row-level graph reads, aggregate counts, GROUP BY, HAVING, and ORDER BY. Query 5 (Fleet Health Dashboard) demonstrates this remote-query-first approach with Delta joins.
+The federated queries in this guide use the Neo4j UC connection through `remote_query()` for graph traversal, row-level graph reads, aggregate counts, GROUP BY, HAVING, and ORDER BY. Query 5 (Fleet Health Dashboard) demonstrates this remote-query-first approach with Delta joins.
 
 == References
 
-* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/01-neo4j-uc-connection-setup.ipynb[01-neo4j-uc-connection-setup.ipynb] -- runnable notebook that creates the UC JDBC connection and validates connectivity
-* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/docs/neo4j_uc_jdbc_guide.md[Neo4j Federated JDBC UC Connection Setup Guide] - Full configuration reference
+* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/getting-started/01-neo4j-uc-connection-setup.ipynb[01-neo4j-uc-connection-setup.ipynb]: runnable notebook that creates the UC JDBC connection and validates connectivity
+* https://github.com/neo4j-partners/neo4j-uc-connector-demos/blob/main/docs/neo4j_uc_jdbc_guide.md[Neo4j UC Connection Setup Guide] - Full configuration reference
 * https://neo4j.com/docs/jdbc-manual/current/[Neo4j JDBC Driver Documentation]
 * https://neo4j.com/docs/jdbc-manual/current/sql2cypher/[Neo4j SQL2Cypher Translation Rules]
 * https://docs.databricks.com/query-federation/[Databricks Lakehouse Federation]

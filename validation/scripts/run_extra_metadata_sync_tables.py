@@ -1,15 +1,18 @@
-"""Extra metadata regression coverage: materialize Neo4j schema as Delta tables.
+"""Stage `metadata-tables`: materialize the Neo4j schema as Delta tables.
 
-Discovers all node labels and relationship types from Neo4j, then materializes
-each as a managed Delta table in a target catalog via the UC JDBC connection.
+Discovers all node labels and relationship types from Neo4j, then reads each
+one through remote_query() and writes it as a managed Delta table in
+METADATA_CATALOG. Also materializes the getting-started tables, then checks
+INFORMATION_SCHEMA for every expected table. Table names are lowercased.
 
-Node labels → {catalog}.nodes.{label}
-Relationship types → {catalog}.relationships.{rel_type}
+Node labels        → {METADATA_CATALOG}.{NODES_SCHEMA}.{label}
+Relationship types → {METADATA_CATALOG}.{RELATIONSHIPS_SCHEMA}.{rel_type}
+Getting-started    → {METADATA_CATALOG}.getting_started.neo4j_*
 
-Usage (via the DAB job):
-    uv run python validate.py extras             # runs as part of the extras job
-    uv run python validate.py metadata           # runs as part of the metadata job
-    databricks bundle run extras                 # equivalent, direct bundle call
+Usage (from validation/):
+    uv run python validate.py stage metadata-tables   # run this stage only
+    uv run python validate.py extras                  # part of the extras job
+    uv run python validate.py metadata                # part of the metadata job
 """
 
 import re
@@ -31,7 +34,7 @@ GETTING_STARTED_SCHEMA = "getting_started"
 
 
 def cast_all_to_string(df):
-    """Match the notebook's CHAR(0)-safe Delta write workaround."""
+    """Cast every column to STRING, as the notebooks do, for a stable Delta schema across runs."""
     from pyspark.sql.types import StringType
     for col_name in df.columns:
         df = df.withColumn(col_name, df[col_name].cast(StringType()))

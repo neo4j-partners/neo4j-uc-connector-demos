@@ -3,6 +3,7 @@
 #
 # Reads UC_CATALOG, UC_SCHEMA, UC_VOLUME, and DATABRICKS_PROFILE from the
 # repo-root .env. CSV files are sourced from ./data/aircraft_digital_twin_data/.
+# Creates the schema and volume if they do not exist.
 #
 # Run this once before running notebook 00, or before running validation/.
 #

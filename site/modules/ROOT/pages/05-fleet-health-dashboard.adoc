@@ -3,7 +3,7 @@
 
 The most comprehensive federated query, combining graph aggregates from Neo4j with Delta sensor analytics in a single fleet health view.
 
-**Federation Method:** `remote_query()` (Neo4j Federated JDBC UC Connection) + Delta SQL
+**Federation Method:** `remote_query()` through the Neo4j Unity Catalog Connector, plus Delta SQL
 
 == Data Flow
 

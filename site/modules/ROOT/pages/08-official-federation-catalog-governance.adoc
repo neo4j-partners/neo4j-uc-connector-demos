@@ -1,8 +1,10 @@
 = What's Next: Catalog & Governance
-:description: Catalog-level integration and Unity Catalog governance demonstrated with Lakebase as a reference for what Neo4j would gain as an official Databricks federated data source
+:description: Catalog-level integration and Unity Catalog governance demonstrated with Lakebase as a reference for what Neo4j could gain if it became an official Databricks federated data source
 
 [.lead]
-This guide uses Lakebase to demonstrate catalog-level discoverability, access control, audit logging, and lineage capabilities that Neo4j would gain as an official Databricks federated data source.
+This guide uses Lakebase to demonstrate catalog-level discoverability, access control, audit logging, and lineage. Neo4j could gain these capabilities if it became an official Databricks federated data source.
+
+NOTE: This page describes a possible future direction. Official Lakehouse Federation support for Neo4j is not a current feature or a Databricks commitment. Lakebase stands in for Neo4j because it is already an official federated source. Every step on this page runs against Lakebase, not Neo4j.
 
 == Scenario 1: Catalog-Level Integration
 
@@ -10,11 +12,13 @@ Without official federation, a database is a black box. You connect to it if you
 
 With Lakebase as an official federated source, the PostgreSQL database registers as a named catalog in Unity Catalog. A user opens Catalog Explorer and sees a catalog called `lakebase_financial` with schemas and tables including `companies`, `asset_managers`, `asset_manager_holdings`, and `financial_metrics`, all browsable like any other table in the lakehouse. Column names, row counts, and attached descriptions are visible before writing a single query.
 
-For Neo4j, this would mean node labels and relationship types appearing as tables in Catalog Explorer automatically, discoverable without any manual sync job or schema explanation.
+If Neo4j became an official federated source, node labels and relationship types could appear as tables in Catalog Explorer automatically. Users could discover them without a manual sync job or a schema explanation.
 
 === Setup
 
 ==== Step 1: Provision a Lakebase instance and load the financial data
+
+This repo does not include the financial dataset. Supply your own data with the same four-table shape.
 
 Provision a Lakebase (managed PostgreSQL) instance through the Databricks workspace UI or your preferred infrastructure tooling, then load four tables into the `public` schema of `databricks_postgres`:
 
@@ -56,11 +60,11 @@ Without official federation, the only access lever is connection-level: either y
 
 With Lakebase as an official federated source, access works at the table level through standard Unity Catalog grants. A compliance team can give analysts permission to query `companies` and `asset_managers` while restricting `asset_manager_holdings` to a smaller group. No one with restricted access can see Berkshire's positions even if they know the database hostname.
 
-Beyond access control, audit logging is automatic. Every query (which analyst ran it, which notebook it came from, which table was touched, and at what time) appears in the Unity Catalog system audit log with no configuration required.
+Beyond access control, audit logging is automatic. Every query appears in the Unity Catalog system audit log with no configuration required. Each entry shows which analyst ran the query, which notebook it came from, which table it touched, and at what time.
 
 Column-level lineage works the same way. When a dashboard reads the `shares` column from `asset_manager_holdings`, Unity Catalog records that automatically. A data steward can trace exactly which downstream reports depend on which upstream columns in the PostgreSQL database.
 
-For Neo4j, official federation means the same per-table, per-column governance that regulated industries need, automatic and requiring no custom configuration.
+For Neo4j, official federation would bring the same per-table, per-column governance that regulated industries need. It could work with less configuration than the current custom JDBC connection.
 
 === Setup
 

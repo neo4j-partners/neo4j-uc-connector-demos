@@ -1,5 +1,7 @@
 # Spark Cleaner: SparkSubqueryCleaningTranslator
 
+This page explains an internal component of the Neo4j Unity Catalog Connector. The cleaner is bundled in the connector JAR and runs automatically. Users do not need to configure or call it. The [neo4j-unity-catalog-connector](https://github.com/neo4j-labs/neo4j-unity-catalog-connector) repo is the source of truth for its implementation.
+
 ## Overview
 
 The **Spark Cleaner** (`SparkSubqueryCleaningTranslator`) is a specialized translator module for the Neo4j JDBC Driver that handles a specific pattern Apache Spark generates when executing queries through JDBC connections.

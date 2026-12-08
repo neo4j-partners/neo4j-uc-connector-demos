@@ -1,10 +1,15 @@
-"""One-shot task: grant CREATE_EXTERNAL_METADATA on metastore to a principal.
+"""Stage `metadata-grant`: grant CREATE_EXTERNAL_METADATA on the metastore.
 
-Required for run_05_metadata_sync_external_api.py to register external metadata
-entries through the Lineage Tracking API.
+run_05_metadata_sync_external_api.py needs this privilege to register external
+metadata entries through the External Metadata API.
 
-Reads the principal from the first CLI argument. When unset, defaults to the
-run-scoped Databricks principal returned by current_user().
+Reads the principal from the first CLI argument, which the bundle sets from
+METADATA_GRANT_PRINCIPAL. When it is empty, the grant goes to the run-scoped
+principal returned by current_user().
+
+Usage (from validation/):
+    uv run python validate.py stage metadata-grant   # run this stage only
+    uv run python validate.py metadata               # part of the metadata job
 """
 
 import sys

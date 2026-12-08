@@ -15,7 +15,7 @@ UC Volume, or Spark required.
 Clears all existing data, creates indexes, loads every node and relationship
 type, then verifies the node counts.
 
-Usage (from the repo root or getting-started/):
+Usage (from the repo root):
     uv run getting-started/load_local.py
 
 Required .env keys:
