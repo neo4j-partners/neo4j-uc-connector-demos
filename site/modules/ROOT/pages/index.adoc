@@ -3,8 +3,6 @@
 
 The https://github.com/neo4j-labs/neo4j-unity-catalog-connector[Neo4j Unity Catalog Connector] lets you query your Neo4j graph from Databricks SQL and join it with Delta tables in one governed statement. You write no Cypher, and you build no pipeline that copies the graph.
 
-NOTE: *Status.* The connector is a https://neo4j.com/labs/[Neo4j Labs] project. It is community supported, not an officially supported Neo4j product. It is read only. It relies on Databricks custom-driver JDBC connections, which reached Public Preview at Databricks Runtime 18.1 and Databricks SQL 2025.40. Below those versions, you must enable Databricks preview features in the workspace. The demo captures on this site ran on Runtime 17.3 LTS with those preview features enabled.
-
 [.lead]
 Many companies keep important data in two places. Databricks holds the tables: transactions, sensor readings, and years of history. Neo4j holds the connections: which parts belong to which machine, which accounts share a phone number, which supplier feeds which plant.
 
