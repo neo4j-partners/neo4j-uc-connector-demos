@@ -1,7 +1,9 @@
 = Natural Language Queries with Genie
 :description: Query federated Neo4j and Delta lakehouse data using natural language through Databricks AI/BI Genie
 
-The federated queries in this guide require hand-written SQL. With https://docs.databricks.com/aws/en/genie/[Databricks AI/BI Genie], the same data can be queried using natural language. A user asks a plain-English question and Genie generates SQL automatically, joining across materialized Neo4j graph tables and Delta lakehouse tables through Unity Catalog.
+The federated queries in this guide require hand-written SQL. With https://docs.databricks.com/aws/en/genie/[Databricks AI/BI Genie], the same data can be queried using natural language. A user asks a plain-English question and Genie generates SQL automatically. That SQL joins materialized Neo4j graph tables with Delta lakehouse tables through Unity Catalog.
+
+IMPORTANT: Genie does not query the live Neo4j graph. It works over materialized, point-in-time Delta copies of the graph. Answers reflect the graph as of the last materialization run. Every table Genie touches is a Delta table.
 
 == How It Works
 
@@ -9,7 +11,7 @@ Neo4j graph data is materialized as managed Delta tables through the Neo4j Unity
 
 === Materializing Neo4j Data
 
-Genie queries Delta tables. It cannot issue JDBC queries directly. The Neo4j data is therefore materialized first. The `getting-started/03-materialized-tables.ipynb` notebook reads each Neo4j node label through `remote_query()`. It writes each result as a managed Delta table named `neo4j_*` in `{UC_CATALOG}.{UC_SCHEMA}`.
+Genie queries Delta tables. It cannot issue JDBC queries directly. The Neo4j data is therefore copied into Delta first. The `getting-started/03-materialized-tables.ipynb` notebook reads each Neo4j node label through `remote_query()`. It writes each result as a managed Delta table named `neo4j_*` in `{UC_CATALOG}.{UC_SCHEMA}`.
 
 Spark wraps each `remote_query()` query in a `SPARK_GEN_SUBQ` probe for schema inference. The connector's cleaner strips that wrapper before translation, so schema inference works. For the full pattern, see xref:materialization.adoc[Delta Materialization].
 
@@ -40,25 +42,29 @@ The notebook applies the same pattern to every node label. It writes `neo4j_airc
 
 === Genie Space Configuration
 
-A Genie space is created that includes all data sources as a unified catalog:
+The Genie space includes two groups of tables. Both groups are Delta tables. They differ in where the data came from.
 
-**Delta tables (direct):**
+**Lakehouse tables (loaded directly into Delta):**
 
-These tables live in the `LAKEHOUSE_SCHEMA` schema. Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates them from the CSV files in the UC Volume.
+These tables live in the `LAKEHOUSE_SCHEMA` schema. Section 7 of `advanced-patterns/06_new_federated_queries.ipynb` creates them from the CSV files in the UC Volume. They never pass through Neo4j.
 
 * `aircraft`: aircraft fleet registry
 * `systems`: aircraft systems such as Engine and APU
 * `sensors`: sensor metadata for EGT, Vibration, FuelFlow, and N1Speed
 * `sensor_readings`: 172,800 time-series sensor readings
 
-**Neo4j tables (materialized):**
+**Neo4j tables (copied from the graph):**
+
+These `neo4j_*` tables are the materialized snapshots described above. Each one was read from Neo4j through `remote_query()` and written to Delta.
 
 * `neo4j_maintenance_events`: maintenance events from the graph
 * `neo4j_flights`: flight operations from the graph
 * `neo4j_airports`: airport reference data from the graph
 * `neo4j_systems`, `neo4j_sensors`, `neo4j_components`: graph topology for aircraft systems, sensors, and components
 
-Genie sees these as regular UC tables. It generates SQL that JOINs across them, so the federation and materialization details are invisible to the LLM.
+**Why systems and sensors appear twice:** The demo loads the graph and the lakehouse tables from the same CSV files. As a result, `systems` and `neo4j_systems` hold the same rows, and so do `sensors` and `neo4j_sensors`. The lakehouse copies exist because `sensor_readings` is a lakehouse table, and the sensor chain needs keys on the lakehouse side. The Genie instructions below route sensor joins through the lakehouse `systems` and `sensors` tables. The graph contributes the data that lives only in Neo4j: maintenance events, flights, airports, and components. In a real deployment, the topology would usually live in one place.
+
+Genie sees all of these as regular UC tables. It generates SQL that JOINs across them, so the materialization details are invisible to the LLM.
 
 === Genie Instructions
 
@@ -149,13 +155,13 @@ Spark SQL Engine
           neo4j_airports, neo4j_systems, neo4j_sensors
 ----
 
-Everything flows through Unity Catalog using the Neo4j UC connector path.
+At question time, Genie and Spark read only Delta tables through Unity Catalog. The Neo4j UC connector runs earlier, when the materialization notebook copies the graph into Delta.
 
 == Example: Fleet Activity and Engine Health
 
 **Question:** _For each aircraft, show the number of flights, maintenance events, and average engine temperature._
 
-**Analysis:** This question requires federating across three data sources: flight counts from `neo4j_flights`, maintenance event counts from `neo4j_maintenance_events`, and average EGT from the Delta sensor chain (`sensor_readings` -> `sensors` filtered by type = 'EGT'). Genie identifies the relevant tables, joins them on `aircraftId`, replaces missing counts with zero, and rounds the average EGT to two decimal places.
+**Analysis:** This question combines three groups of Delta tables. Flight counts come from `neo4j_flights`. Maintenance event counts come from `neo4j_maintenance_events`. Both are snapshots copied from Neo4j. Average EGT comes from the lakehouse sensor chain: `sensor_readings` -> `sensors` -> `systems`, filtered to type = 'EGT'. No live Neo4j query runs. Genie identifies the relevant tables, joins them on `aircraftId`, replaces missing counts with zero, and rounds the average EGT to two decimal places.
 
 **Genie-generated SQL:**
 
@@ -189,7 +195,7 @@ ORDER BY aircraftId
 
 **Results:**
 
-Across all 20 aircraft, the average EGT values are remarkably consistent, ranging from 671.55°C to 671.66°C, while flight counts and maintenance events vary more widely:
+Genie returned one row for each of the 20 aircraft. Average EGT ranged from 671.55°C to 671.66°C. A sample of rows:
 
 [cols="1,1,1,1"]
 |===
@@ -202,7 +208,7 @@ Across all 20 aircraft, the average EGT values are remarkably consistent, rangin
 |AC1016 |46 |14 |671.63
 |===
 
-The consistent EGT readings suggest uniform engine performance across the fleet, while the variation in maintenance events (14–25) relative to flight activity (27–51) highlights aircraft that may warrant closer inspection.
+In this sample, flight counts range from 27 to 51 and maintenance events range from 14 to 25.
 
 == Constraints and Limitations
 

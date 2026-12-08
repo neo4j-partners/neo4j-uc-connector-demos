@@ -1,18 +1,28 @@
+.Why Neo4j + Databricks
 * xref:index.adoc[Home]
-* xref:dataset-schema.adoc[Dataset Schema]
-* xref:01-verify-data-sources.adoc[Query 1: Verify Data Sources]
-* xref:02-fleet-summary.adoc[Query 2: Fleet Summary]
-* xref:03-sensor-maintenance-correlation.adoc[Query 3: Sensor + Maintenance]
-* xref:04-flight-ops-engine-performance.adoc[Query 4: Flight Ops + Engine]
-* xref:05-fleet-health-dashboard.adoc[Query 5: Fleet Health Dashboard]
-* xref:06-genie-natural-language.adoc[Query 6: NL Queries with Genie]
+* xref:why-neo4j-customers.adoc[Why It Matters to Neo4j Customers]
 * xref:07-example-use-cases.adoc[Example Use Cases]
+
+.See It Work
+* xref:dataset-schema.adoc[Dataset Schema]
+* xref:01-verify-data-sources.adoc[Verify Data Sources]
+* xref:02-fleet-summary.adoc[Fleet Summary]
+* xref:03-sensor-maintenance-correlation.adoc[Sensor Health + Maintenance Correlation]
+* xref:04-flight-ops-engine-performance.adoc[Flight Operations + Engine Performance]
+* xref:05-fleet-health-dashboard.adoc[Fleet Health Dashboard]
+* xref:06-genie-natural-language.adoc[Natural Language Queries with Genie]
+
+.Choose a Pattern
+* xref:materialization.adoc[Delta Materialization]
+* xref:metadata-synchronization.adoc[Metadata Synchronization]
+
+.Set Up and Operate
+* xref:uc-integration-setup.adoc[Deep Dive: UC Integration Setup]
+* xref:sql-reference.adoc[SQL Reference]
 * xref:advanced-patterns.adoc[Advanced Patterns]
 * xref:validation.adoc[Validation]
-* xref:metadata-synchronization.adoc[Metadata Synchronization]
-* xref:sql-reference.adoc[SQL Reference]
-* xref:uc-integration-setup.adoc[Deep Dive: UC Integration Setup]
-* xref:materialization.adoc[Delta Materialization]
 * xref:troubleshooting.adoc[Troubleshooting]
+
+.Roadmap (optional, Lakebase stand-in)
 * xref:08-official-federation-catalog-governance.adoc[What's Next: Catalog & Governance]
 * xref:09-official-federation-genie-analytics.adoc[What's Next: Genie & AI/BI]

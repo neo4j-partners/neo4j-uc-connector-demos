@@ -1,4 +1,4 @@
-= Query 4: Flight Operations + Engine Performance
+= Flight Operations + Engine Performance
 :description: Aircraft utilization correlated with engine health metrics using remote_query()
 
 Aircraft utilization (flight frequency, route coverage) correlated with engine health metrics (EGT, fuel flow, N1 speed). Shows how heavily-used aircraft perform from an engine perspective.
@@ -98,6 +98,6 @@ Neo4j: Flight aggregates via remote_query()
 +-----------+--------+-----------+-------------+-------+------------+---------+--------+------+
 ....
 
-== Key Difference from Query 3
+== Key Difference from Sensor Health + Maintenance Correlation
 
-This query filters Delta sensor data to **engine systems only** (`WHERE sys.type = 'Engine'`), while Query 3 includes all sensor types. It also uses INNER JOINs instead of LEFT JOINs since we only want aircraft with both flight and engine data.
+This query filters Delta sensor data to **engine systems only** (`WHERE sys.type = 'Engine'`), while the xref:03-sensor-maintenance-correlation.adoc[Sensor Health + Maintenance Correlation] query includes all sensor types. It also uses INNER JOINs instead of LEFT JOINs since we only want aircraft with both flight and engine data.

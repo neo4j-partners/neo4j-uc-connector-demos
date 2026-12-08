@@ -1,13 +1,13 @@
-= Query 1: Verify Data Sources
-:description: Verify Delta lakehouse tables and the Neo4j UC connection before running federated queries
+= Verify Data Sources
+:description: Setup check that confirms the Delta lakehouse tables and the Neo4j UC connection are reachable before running federated queries
 
-Confirm both the Delta lakehouse tables and the Neo4j UC connection are accessible before running federated queries.
+This page is a setup check, not an analysis. It confirms that both data sources are reachable before you run the federated queries that follow. Run it once after setup. If every count comes back as expected, move on to xref:02-fleet-summary.adoc[Fleet Summary].
 
 **Federation Method:** `remote_query()` through the Neo4j Unity Catalog Connector, plus Delta SQL
 
 == Data Flow
 
-image::01-verify-data-flow.png[Verify Data Sources Flow,700]
+image::01-verify-data-flow.svg[Verify Data Sources Flow,700]
 
 == Verify Delta Lakehouse Tables
 
@@ -75,9 +75,11 @@ SELECT * FROM remote_query('neo4j_connection',
               NATURAL JOIN Airport a')
 ----
 
-== What This Verifies
+== What This Check Confirms
 
 * Delta tables are accessible in the current catalog/schema context
 * The Neo4j UC connection can execute SQL queries against Neo4j through `remote_query()`
 * Neo4j's SQL2Cypher translation handles `NATURAL JOIN` for relationship traversals
 * Both data sources are ready for federated queries in subsequent examples
+
+If any count is zero or a query fails, fix the setup before continuing. See xref:troubleshooting.adoc[Troubleshooting].

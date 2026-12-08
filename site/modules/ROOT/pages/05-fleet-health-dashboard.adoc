@@ -1,4 +1,4 @@
-= Query 5: Fleet Health Dashboard
+= Fleet Health Dashboard
 :description: Comprehensive fleet health view combining remote_query() graph aggregates with Delta sensor analytics
 
 The most comprehensive federated query, combining graph aggregates from Neo4j with Delta sensor analytics in a single fleet health view.

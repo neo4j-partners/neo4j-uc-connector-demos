@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">From copy pipelines to one SQL statement</title>
+  <desc id="desc">Without the connector, a graph specialist writes Cypher for an export job. A scheduled pipeline copies Neo4j data into a Delta table that goes stale between runs, and analysts query the copy. Every new question needs new Cypher and a pipeline change. With the connector, an analyst writes one SQL statement. Databricks uses a Unity Catalog connection to reach Neo4j through remote_query() and reads Delta tables with SQL. The answers come back as one joined result.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3B4252"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5B6475"/>
+    </marker>
+  </defs>
+
+  <!-- Background so the diagram reads well in light and dark themes -->
+  <rect x="0" y="0" width="1100" height="600" rx="16" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="550" y="44" text-anchor="middle" font-size="22" font-weight="700" fill="#1F2430">From copy pipelines to one SQL statement</text>
+
+  <!-- ===== Left panel: without the connector ===== -->
+  <rect x="30" y="80" width="505" height="460" rx="14" fill="#FFFFFF" stroke="#C9CED6" stroke-width="2"/>
+  <text x="282" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#3B4252">Without the connector</text>
+
+  <g text-anchor="middle">
+    <rect x="50" y="140" width="260" height="56" rx="10" fill="#EEF6FF" stroke="#018BFF" stroke-width="2"/>
+    <text x="180" y="164" font-size="15" font-weight="700" fill="#0A5BA8">Neo4j graph</text>
+    <text x="180" y="184" font-size="13" fill="#3B4252">Live relationships</text>
+
+    <rect x="50" y="220" width="260" height="56" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+    <text x="180" y="244" font-size="15" font-weight="700" fill="#1F2430">Export job</text>
+    <text x="180" y="264" font-size="13" fill="#3B4252">Cypher by a graph specialist</text>
+
+    <rect x="50" y="300" width="260" height="56" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+    <text x="180" y="324" font-size="15" font-weight="700" fill="#1F2430">Scheduled pipeline</text>
+    <text x="180" y="344" font-size="13" fill="#3B4252">Runs on a fixed schedule</text>
+
+    <rect x="50" y="380" width="260" height="56" rx="10" fill="#EAF7F8" stroke="#0B8A9A" stroke-width="2"/>
+    <text x="180" y="404" font-size="15" font-weight="700" fill="#06646F">Copied Delta table</text>
+    <text x="180" y="424" font-size="13" fill="#3B4252">Stale between runs</text>
+
+    <rect x="50" y="460" width="260" height="56" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+    <text x="180" y="484" font-size="15" font-weight="700" fill="#1F2430">Analyst SQL</text>
+    <text x="180" y="504" font-size="13" fill="#3B4252">Queries the copy</text>
+  </g>
+
+  <g stroke="#3B4252" stroke-width="2">
+    <line x1="180" y1="198" x2="180" y2="218" marker-end="url(#arrow)"/>
+    <line x1="180" y1="278" x2="180" y2="298" marker-end="url(#arrow)"/>
+    <line x1="180" y1="358" x2="180" y2="378" marker-end="url(#arrow)"/>
+    <line x1="180" y1="438" x2="180" y2="458" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Change loop: new questions go back to the export job -->
+  <path d="M312 488 L345 488 L345 248 L314 248" fill="none" stroke="#5B6475" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow-muted)"/>
+  <rect x="362" y="306" width="153" height="84" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <g text-anchor="middle" font-size="13" fill="#1F2430">
+    <text x="438" y="336">Every new question</text>
+    <text x="438" y="354">needs new Cypher</text>
+    <text x="438" y="372">and a pipeline change</text>
+  </g>
+
+  <!-- ===== Right panel: with the connector ===== -->
+  <rect x="565" y="80" width="505" height="460" rx="14" fill="#FFFFFF" stroke="#C9CED6" stroke-width="2"/>
+  <text x="817" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2430">With the connector</text>
+
+  <g text-anchor="middle">
+    <rect x="667" y="140" width="300" height="56" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+    <text x="817" y="164" font-size="15" font-weight="700" fill="#1F2430">Analyst SQL</text>
+    <text x="817" y="184" font-size="13" fill="#3B4252">One statement, no Cypher</text>
+
+    <rect x="590" y="226" width="455" height="70" rx="10" fill="#FFF4F2" stroke="#FF3621" stroke-width="2"/>
+    <text x="817" y="254" font-size="15" font-weight="700" fill="#B8260F">Databricks</text>
+    <text x="817" y="278" font-size="13" fill="#3B4252">A Unity Catalog connection governs who can query Neo4j</text>
+
+    <rect x="590" y="356" width="210" height="56" rx="10" fill="#EEF6FF" stroke="#018BFF" stroke-width="2"/>
+    <text x="695" y="380" font-size="15" font-weight="700" fill="#0A5BA8">Neo4j</text>
+    <text x="695" y="400" font-size="13" fill="#3B4252">Live graph, read only</text>
+
+    <rect x="835" y="356" width="210" height="56" rx="10" fill="#EAF7F8" stroke="#0B8A9A" stroke-width="2"/>
+    <text x="940" y="380" font-size="15" font-weight="700" fill="#06646F">Delta tables</text>
+    <text x="940" y="400" font-size="13" fill="#3B4252">Lakehouse data</text>
+
+    <rect x="667" y="460" width="300" height="56" rx="10" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+    <text x="817" y="484" font-size="15" font-weight="700" fill="#1F2430">One joined result</text>
+    <text x="817" y="504" font-size="13" fill="#3B4252">Current graph data on every query</text>
+  </g>
+
+  <g stroke="#3B4252" stroke-width="2">
+    <line x1="817" y1="198" x2="817" y2="224" marker-end="url(#arrow)"/>
+    <line x1="695" y1="298" x2="695" y2="354" marker-end="url(#arrow)"/>
+    <line x1="940" y1="298" x2="940" y2="354" marker-end="url(#arrow)"/>
+    <line x1="695" y1="414" x2="695" y2="458" marker-end="url(#arrow)"/>
+    <line x1="940" y1="414" x2="940" y2="458" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Arrow labels -->
+  <rect x="637" y="315" width="116" height="22" rx="11" fill="#FFFFFF" stroke="#018BFF" stroke-width="1.5"/>
+  <text x="695" y="330" text-anchor="middle" font-size="12" font-weight="600" fill="#0A5BA8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">remote_query()</text>
+  <rect x="915" y="315" width="50" height="22" rx="11" fill="#FFFFFF" stroke="#0B8A9A" stroke-width="1.5"/>
+  <text x="940" y="330" text-anchor="middle" font-size="12" font-weight="600" fill="#06646F">SQL</text>
+
+  <!-- Footer -->
+  <text x="550" y="575" text-anchor="middle" font-size="14" fill="#3B4252">The connector is read only. Each query reads Neo4j through a governed Unity Catalog connection.</text>
+</svg>

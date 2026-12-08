@@ -2,6 +2,8 @@
 :description: Natural language queries and live AI/BI dashboards on federated data, demonstrated with Lakebase as a reference for what Neo4j could gain if it became an official Databricks federated data source
 
 [.lead]
+This page is an optional roadmap appendix. It uses Lakebase as a stand-in to show what possible future native Lakehouse Federation support for Neo4j could look like. It is not a current feature, and you can skip it without missing any part of the working connector.
+
 This guide uses Lakebase to demonstrate Genie natural language queries and AI/BI dashboards on live federated data. Neo4j could gain these capabilities if it became an official Databricks federated data source.
 
 NOTE: This page describes a possible future direction. Official Lakehouse Federation support for Neo4j is not a current feature or a Databricks commitment. Lakebase stands in for Neo4j because it is already an official federated source. Every step on this page runs against Lakebase, not Neo4j.

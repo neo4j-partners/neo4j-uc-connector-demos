@@ -1,4 +1,4 @@
-= Query 3: Sensor Health + Maintenance Correlation
+= Sensor Health + Maintenance Correlation
 :description: Per-aircraft correlation of sensor health with maintenance events using remote_query()
 
 Per-aircraft correlation of sensor health metrics (EGT, vibration) with maintenance event frequency. Aircraft with higher sensor readings may correlate with more frequent maintenance and this query reveals that relationship.

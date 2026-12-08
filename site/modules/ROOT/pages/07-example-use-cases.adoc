@@ -1,9 +1,9 @@
 = Example Use Cases
 :description: Real-world use cases for federated queries through the Neo4j Unity Catalog Connector
 
-Federated queries through Unity Catalog let Databricks users query Neo4j graph data alongside lakehouse tables without moving data between systems. The Neo4j JDBC driver translates SQL to Cypher automatically, so analysts work in familiar SQL while the driver handles graph traversals behind the scenes. Results return as standard Spark DataFrames that can be joined with Delta tables, Iceberg tables, lakehouse relational data, or any other UC data source.
+Federated queries through Unity Catalog let Databricks users query Neo4j graph data alongside lakehouse tables without moving data between systems. The Neo4j JDBC driver translates SQL to Cypher automatically, so analysts work in familiar SQL while the driver handles graph traversals behind the scenes. Results return as standard Spark DataFrames. This repo's demos join them with Delta tables. Spark can join them with other UC-governed tables in the same way, but this repo does not show those cases.
 
-This page describes common use cases where this integration delivers value.
+The use cases below are scenarios, not runnable demos. The two SQL sketches on this page are illustrative and have not been run.
 
 == Types of Federated Queries
 
@@ -13,7 +13,7 @@ The Neo4j Unity Catalog Connector supports several categories of federated queri
 * **Filtered queries**: `WHERE` clauses with equals, `IN`, `AND`, and `IS NOT NULL` are pushed down, letting you narrow results at the source before joining with lakehouse data.
 * **Graph traversal queries**: SQL JOINs across Neo4j node labels are translated to Cypher pattern matches. For example, `Flight NATURAL JOIN DEPARTS_FROM NATURAL JOIN Airport` becomes `(f:Flight)-[:DEPARTS_FROM]\->(a:Airport)`. This lets standard SQL express multi-hop relationship traversals.
 * **Cross-source aggregate joins**: Combine `remote_query()` graph traversal and aggregate results with Delta tables in one SQL statement. This keeps graph-side reduction in Neo4j and lakehouse aggregation in Databricks.
-* **Cross-source joins**: Results from Neo4j federated queries can be joined with any UC-governed data source including Delta tables, Iceberg tables, lakehouse relational databases, and other JDBC-connected systems, all in a single SQL statement.
+* **Cross-source joins**: Results from Neo4j federated queries can be joined with Delta tables in a single SQL statement. This repo shows Delta joins only. Other UC-governed sources should work the same way through Spark, but they are not tested here.
 
 == Fraud Detection
 
@@ -22,28 +22,73 @@ A fraud detection team has transaction data in Delta tables and entity relations
 *Example federated queries:*
 
 * Aggregate query counting shared-device connections across accounts via `remote_query()`, joined with transaction volume from Delta tables to flag high-risk clusters
-* Graph traversal query following multi-hop paths such as Account -> Device -> Account. The SQL JOINs become Cypher pattern matches, and the results are correlated with transaction anomaly scores from the lakehouse.
+* Graph traversal query following relationship paths such as Account -> Device. Grouping by device shows which devices several accounts share. The SQL JOINs become Cypher pattern matches, and the results are correlated with transaction anomaly scores from the lakehouse.
 * Cross-source query combining `remote_query()` fraud indicators with Delta transaction aggregates for per-account risk scoring
 
 == Knowledge Graph-Enriched ML Pipelines
 
-Data science teams training models on lakehouse data can pull graph-derived features directly from Neo4j without building separate ETL to extract and materialize those features into Delta tables. Features like node centrality, community detection scores, relationship counts, and shortest path distances enrich ML models with structural context that tabular data alone cannot capture.
+Data science teams training models on lakehouse data can pull graph-derived features directly from Neo4j without building separate ETL. Relationship counts and node degree come straight from SQL aggregates over `NATURAL JOIN` patterns. These features add structural context that tabular data alone cannot capture.
+
+The SQL surface cannot compute algorithms such as centrality, community detection, or shortest paths. Run those in Neo4j first, for example with Neo4j Graph Data Science, and write the scores back as node properties. SQL can then read them like any other property.
 
 *Example federated queries:*
 
 * Aggregate query counting each entity's relationship degree via `remote_query()`, joined with feature tables in Delta for model training
 * Filtered query retrieving graph features for a specific subset of entities, merged with behavioral data from the lakehouse. A filter such as `WHERE category IN ('high-value', 'at-risk')` selects the subset.
-* Cross-source join combining Neo4j community detection clusters with customer segments and purchase history from Delta tables to build recommendation models
+* Cross-source join combining precomputed community IDs, stored as node properties, with customer segments and purchase history from Delta tables to build recommendation models
+
+The sketch below reads precomputed graph scores and joins them with a Delta feature table.
+
+.Illustrative sketch (not run)
+[source,sql]
+----
+-- Assumes Neo4j GDS already wrote pagerank and communityId onto Customer nodes.
+-- Assumes a Delta table named customer_features.
+WITH graph_features AS (
+    SELECT * FROM remote_query('neo4j_connection',
+        query => 'SELECT customerId, pagerank, communityId
+                  FROM Customer
+                  WHERE pagerank IS NOT NULL')
+)
+SELECT f.customerId, f.total_spend_90d, g.pagerank, g.communityId
+FROM customer_features f
+LEFT JOIN graph_features g ON f.customerId = g.customerId
+----
 
 == Supply Chain Visibility
 
-Organizations modeling supplier networks and dependencies in Neo4j can join that graph data with inventory and logistics data in Delta tables for real-time risk assessment and disruption analysis, all from a single Databricks notebook. Graph traversals reveal hidden dependencies, such as a tier-3 supplier that feeds into multiple critical components. The lakehouse provides inventory levels, lead times, and demand forecasts.
+Organizations modeling supplier networks and dependencies in Neo4j can join that graph data with inventory and logistics data in Delta tables for risk assessment and disruption analysis, all from a single Databricks notebook. Each `remote_query()` call reads the current state of the graph at query time. This is a live read, not a streaming feed. Graph traversals reveal hidden dependencies, such as a tier-3 supplier that feeds into multiple critical components. The lakehouse provides inventory levels, lead times, and demand forecasts.
 
 *Example federated queries:*
 
 * Graph traversal query following supplier dependency chains such as Supplier -> Component -> Assembly -> Product. It identifies single points of failure and joins them with inventory levels from Delta tables.
-* Aggregate query counting the depth and breadth of each supplier's network via `remote_query()`, cross-joined with logistics performance metrics from the lakehouse
+* Aggregate query counting how many products each supplier reaches through a fixed number of hops via `remote_query()`, joined with logistics performance metrics from the lakehouse
 * Cross-source query combining `remote_query()` aggregates for network-wide supplier concentration risk with lakehouse logistics metrics for per-component alternative sourcing analysis
+
+The sketch below counts two-hop supplier paths in Neo4j and joins the counts with a Delta inventory table. It follows the patterns in xref:sql-reference.adoc[SQL Reference]: a `NATURAL JOIN` chain, `GROUP BY` with `HAVING COUNT(*) > 0`, and a `LEFT JOIN` driven from the Delta side.
+
+.Illustrative sketch (not run)
+[source,sql]
+----
+-- Assumes Supplier, Component, and Product nodes linked by SUPPLIES and USED_IN.
+-- Assumes a Delta table named supplier_inventory.
+WITH supplier_reach AS (
+    SELECT * FROM remote_query('neo4j_connection',
+        query => 'SELECT s.supplierId AS supplierId,
+                         COUNT(*) AS product_paths
+                  FROM Supplier s
+                  NATURAL JOIN SUPPLIES r1
+                  NATURAL JOIN Component c
+                  NATURAL JOIN USED_IN r2
+                  NATURAL JOIN Product p
+                  GROUP BY s.supplierId
+                  HAVING COUNT(*) > 0')
+)
+SELECT i.supplierId, i.units_on_hand, i.lead_time_days, r.product_paths
+FROM supplier_inventory i
+LEFT JOIN supplier_reach r ON i.supplierId = r.supplierId
+ORDER BY r.product_paths DESC
+----
 
 == Customer 360 and Identity Resolution
 
@@ -53,7 +98,7 @@ Some teams keep customer identity graphs in Neo4j that link accounts, devices, e
 
 * Graph traversal query resolving identity clusters through paths such as Person -> HAS_EMAIL -> Email and Person -> HAS_DEVICE -> Device. The SQL JOINs become Cypher, and the results are joined with purchase history and engagement scores from Delta tables.
 * Aggregate query counting resolved identities and merge candidates via `remote_query()`, combined with customer lifetime value calculations from the lakehouse
-* Cross-source join combining Neo4j identity resolution results with behavioral data from Delta tables, campaign response data from a marketing database, and support ticket history, all governed by Unity Catalog access controls
+* Cross-source join combining Neo4j identity resolution results with behavioral data and support ticket history from Delta tables, all governed by Unity Catalog access controls
 
 == Ad Hoc Exploration Before ETL Investment
 

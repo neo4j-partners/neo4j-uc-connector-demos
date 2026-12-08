@@ -3,6 +3,10 @@
 
 The aircraft digital twin dataset models a fleet of 20 commercial aircraft operating across 12 airports. The graph connects aircraft maintenance history, flight operations, and sensor topology. This structure is what makes the federated queries throughout this guide possible. When a query joins Neo4j maintenance counts with Delta sensor readings, it is traversing this graph on the Neo4j side and joining on `aircraftId` or `sensorId` on the Delta side.
 
+The diagram shows every node label, relationship type, and direction, plus the Delta table that joins to the graph.
+
+image::graph-data-model.svg["Graph model: Aircraft HAS_SYSTEM System, System HAS_COMPONENT Component and HAS_SENSOR Sensor, Component HAS_EVENT MaintenanceEvent, Aircraft OPERATES_FLIGHT Flight, Flight DEPARTS_FROM and ARRIVES_AT Airport, Flight HAS_DELAY Delay. The Delta table sensor_readings joins to Sensor on sensorId.",900]
+
 == Node Types
 
 [cols="2,1,4,2"]

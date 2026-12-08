@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Aircraft digital twin graph model</title>
+  <desc id="desc">The Neo4j graph has eight node labels with counts: Aircraft 20, Airport 12, System 80, Component 320, Sensor 160, Flight 800, MaintenanceEvent 300, and Delay 514. Aircraft HAS_SYSTEM System. System HAS_COMPONENT Component. System HAS_SENSOR Sensor. Aircraft OPERATES_FLIGHT Flight. Flight DEPARTS_FROM Airport. Flight ARRIVES_AT Airport. Flight HAS_DELAY Delay. Component HAS_EVENT MaintenanceEvent. The Delta table sensor_readings holds 172,800 rows and joins to Sensor on sensorId.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0A5BA8"/>
+    </marker>
+  </defs>
+
+  <!-- Background so the diagram reads well in light and dark themes -->
+  <rect x="0" y="0" width="1160" height="660" rx="16" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="580" y="44" text-anchor="middle" font-size="22" font-weight="700" fill="#1F2430">Aircraft digital twin graph model</text>
+  <text x="580" y="70" text-anchor="middle" font-size="14" fill="#3B4252">Eight node labels and eight relationship types live in Neo4j. Sensor readings live in Delta and join on sensorId.</text>
+
+  <!-- ===== Neo4j panel ===== -->
+  <rect x="30" y="90" width="770" height="540" rx="14" fill="#EEF6FF" stroke="#018BFF" stroke-width="2"/>
+  <text x="52" y="120" font-size="16" font-weight="700" fill="#0A5BA8">Neo4j graph</text>
+  <text x="780" y="120" text-anchor="end" font-size="12" fill="#5B6475">Arrows show relationship direction</text>
+
+  <!-- Relationships -->
+  <g fill="none" stroke="#0A5BA8" stroke-width="2" marker-end="url(#arrow)">
+    <!-- (Aircraft)-[:OPERATES_FLIGHT]->(Flight) -->
+    <line x1="170.9" y1="351.2" x2="357.5" y2="219.9"/>
+    <!-- (Flight)-[:DEPARTS_FROM]->(Airport) -->
+    <path d="M354.7 168.9 Q265 122 177.1 168"/>
+    <!-- (Flight)-[:ARRIVES_AT]->(Airport) -->
+    <path d="M354.7 211.1 Q265 258 177.1 212"/>
+    <!-- (Flight)-[:HAS_DELAY]->(Delay) -->
+    <line x1="450" y1="190" x2="628" y2="190"/>
+    <!-- (Aircraft)-[:HAS_SYSTEM]->(System) -->
+    <line x1="180" y1="380" x2="348" y2="380"/>
+    <!-- (System)-[:HAS_SENSOR]->(Sensor) -->
+    <line x1="450" y1="380" x2="628" y2="380"/>
+    <!-- (System)-[:HAS_COMPONENT]->(Component) -->
+    <line x1="400" y1="430" x2="400" y2="498"/>
+    <!-- (Component)-[:HAS_EVENT]->(MaintenanceEvent) -->
+    <line x1="450" y1="550" x2="628" y2="550"/>
+  </g>
+
+  <!-- Relationship type labels -->
+  <g fill="#FFFFFF" stroke="#6FA8DC" stroke-width="1">
+    <rect x="203" y="276" width="122" height="20" rx="10"/>
+    <rect x="215" y="135" width="100" height="20" rx="10"/>
+    <rect x="222" y="225" width="86" height="20" rx="10"/>
+    <rect x="500" y="180" width="80" height="20" rx="10"/>
+    <rect x="221" y="370" width="86" height="20" rx="10"/>
+    <rect x="497" y="370" width="86" height="20" rx="10"/>
+    <rect x="346" y="454" width="108" height="20" rx="10"/>
+    <rect x="500" y="540" width="80" height="20" rx="10"/>
+  </g>
+  <g text-anchor="middle" font-size="12" font-weight="600" fill="#1F2430" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="264" y="290">OPERATES_FLIGHT</text>
+    <text x="265" y="149">DEPARTS_FROM</text>
+    <text x="265" y="239">ARRIVES_AT</text>
+    <text x="540" y="194">HAS_DELAY</text>
+    <text x="264" y="384">HAS_SYSTEM</text>
+    <text x="540" y="384">HAS_SENSOR</text>
+    <text x="400" y="468">HAS_COMPONENT</text>
+    <text x="540" y="554">HAS_EVENT</text>
+  </g>
+
+  <!-- Nodes -->
+  <g fill="#FFFFFF" stroke="#018BFF" stroke-width="2.5">
+    <circle cx="130" cy="190" r="50"/>
+    <circle cx="400" cy="190" r="50"/>
+    <circle cx="680" cy="190" r="50"/>
+    <circle cx="130" cy="380" r="50"/>
+    <circle cx="400" cy="380" r="50"/>
+    <circle cx="680" cy="380" r="50"/>
+    <circle cx="400" cy="550" r="50"/>
+    <circle cx="680" cy="550" r="50"/>
+  </g>
+  <g text-anchor="middle" font-size="14" font-weight="700" fill="#0A5BA8">
+    <text x="130" y="188">Airport</text>
+    <text x="400" y="188">Flight</text>
+    <text x="680" y="188">Delay</text>
+    <text x="130" y="378">Aircraft</text>
+    <text x="400" y="378">System</text>
+    <text x="680" y="378">Sensor</text>
+    <text x="400" y="548">Component</text>
+    <text x="680" y="540" font-size="12.5">Maintenance</text>
+    <text x="680" y="556" font-size="12.5">Event</text>
+  </g>
+  <g text-anchor="middle" font-size="12" fill="#3B4252">
+    <text x="130" y="206">12 nodes</text>
+    <text x="400" y="206">800 nodes</text>
+    <text x="680" y="206">514 nodes</text>
+    <text x="130" y="396">20 nodes</text>
+    <text x="400" y="396">80 nodes</text>
+    <text x="680" y="396">160 nodes</text>
+    <text x="400" y="566">320 nodes</text>
+    <text x="680" y="574">300 nodes</text>
+  </g>
+
+  <!-- ===== Join link: Sensor to sensor_readings ===== -->
+  <line x1="732" y1="380" x2="898" y2="380" stroke="#0B8A9A" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="840" y="362" text-anchor="middle" font-size="11" font-weight="600" fill="#06646F">join on</text>
+  <rect x="804" y="370" width="72" height="20" rx="10" fill="#FFFFFF" stroke="#0B8A9A" stroke-width="1.5"/>
+  <text x="840" y="384" text-anchor="middle" font-size="12" font-weight="600" fill="#06646F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sensorId</text>
+
+  <!-- ===== Delta panel ===== -->
+  <rect x="880" y="90" width="250" height="450" rx="14" fill="#EAF7F8" stroke="#0B8A9A" stroke-width="2"/>
+  <text x="1005" y="120" text-anchor="middle" font-size="16" font-weight="700" fill="#06646F">Delta Lake table</text>
+
+  <text x="1005" y="166" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2430" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sensor_readings</text>
+  <text x="1005" y="190" text-anchor="middle" font-size="13" fill="#3B4252">172,800 rows</text>
+  <text x="1005" y="210" text-anchor="middle" font-size="12" fill="#5B6475">160 sensors × 1,080 readings each</text>
+
+  <!-- Column table -->
+  <g>
+    <rect x="900" y="305" width="210" height="30" fill="#0B8A9A"/>
+    <rect x="900" y="335" width="210" height="30" fill="#FFFFFF" stroke="#9FD3DA"/>
+    <rect x="900" y="365" width="210" height="30" fill="#D3EEF1" stroke="#0B8A9A" stroke-width="1.5"/>
+    <rect x="900" y="395" width="210" height="30" fill="#FFFFFF" stroke="#9FD3DA"/>
+    <rect x="900" y="425" width="210" height="30" fill="#F3FBFC" stroke="#9FD3DA"/>
+    <line x1="1000" y1="335" x2="1000" y2="455" stroke="#9FD3DA"/>
+  </g>
+  <g font-size="12">
+    <text x="912" y="325" font-weight="700" fill="#FFFFFF">Column</text>
+    <text x="1012" y="325" font-weight="700" fill="#FFFFFF">Type</text>
+  </g>
+  <g font-size="12" fill="#1F2430" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="912" y="355">readingId</text>
+    <text x="1012" y="355">STRING</text>
+    <text x="912" y="385" font-weight="700" fill="#06646F">sensorId</text>
+    <text x="1012" y="385" font-weight="700" fill="#06646F">STRING</text>
+    <text x="912" y="415">ts</text>
+    <text x="1012" y="415">TIMESTAMP</text>
+    <text x="912" y="445">value</text>
+    <text x="1012" y="445">DOUBLE</text>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#3B4252">
+    <text x="1005" y="248">Loaded from CSV with read_files().</text>
+    <text x="1005" y="266">It never passes through Neo4j.</text>
+  </g>
+  <g text-anchor="middle" font-size="12" fill="#5B6475">
+    <text x="1005" y="494">Notebook 03 also writes</text>
+    <text x="1005" y="512">neo4j_* snapshot tables.</text>
+  </g>
+</svg>

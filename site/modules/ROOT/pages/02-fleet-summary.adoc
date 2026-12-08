@@ -1,4 +1,4 @@
-= Query 2: Fleet Summary
+= Fleet Summary
 :description: Fleet-wide overview combining Neo4j graph metrics with Delta sensor analytics via remote_query()
 
 Fleet-wide overview combining Neo4j graph metrics with Delta sensor analytics in a single SQL statement. The query uses pure SQL federation through the Neo4j Unity Catalog Connector.
@@ -7,7 +7,7 @@ Fleet-wide overview combining Neo4j graph metrics with Delta sensor analytics in
 
 == Data Flow
 
-image::02-fleet-summary-flow.png[Fleet Summary Data Flow,700]
+image::02-fleet-summary-flow.svg[Fleet Summary Data Flow,700]
 
 == SQL Query
 

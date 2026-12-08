@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 590" width="1100" height="590" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Neo4j Unity Catalog Connector overview</title>
+  <desc id="desc">Analysts send one plain SQL query to Databricks. Unity Catalog governs access. The Spark SQL engine sends part of the query to Delta Lake tables and part to Neo4j through the connector, which translates SQL into Cypher. The results come back joined into one table.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3B4252"/>
+    </marker>
+  </defs>
+
+  <!-- Background so the diagram reads well in light and dark themes -->
+  <rect x="0" y="0" width="1100" height="590" rx="16" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="550" y="44" text-anchor="middle" font-size="22" font-weight="700" fill="#1F2430">One SQL query across your lakehouse and your graph</text>
+
+  <!-- Column A: who asks -->
+  <rect x="30" y="80" width="230" height="440" rx="14" fill="#F5F6F8" stroke="#5B6475" stroke-width="2"/>
+  <text x="145" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#1F2430">Who asks</text>
+
+  <g font-size="14" fill="#1F2430" text-anchor="middle">
+    <rect x="50" y="135" width="190" height="40" rx="20" fill="#FFFFFF" stroke="#9AA3B2"/>
+    <text x="145" y="160">Data analysts</text>
+    <rect x="50" y="190" width="190" height="40" rx="20" fill="#FFFFFF" stroke="#9AA3B2"/>
+    <text x="145" y="215">SQL editor, notebooks</text>
+    <rect x="50" y="245" width="190" height="40" rx="20" fill="#FFFFFF" stroke="#9AA3B2"/>
+    <text x="145" y="270">AI/BI dashboards</text>
+    <rect x="50" y="300" width="190" height="40" rx="20" fill="#FFFFFF" stroke="#9AA3B2"/>
+    <text x="145" y="325">Genie, in plain English</text>
+    <rect x="50" y="355" width="190" height="40" rx="20" fill="#FFFFFF" stroke="#9AA3B2"/>
+    <text x="145" y="380">Jobs and data apps</text>
+  </g>
+  <text x="145" y="452" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2430">No Cypher required</text>
+  <text x="145" y="474" text-anchor="middle" font-size="13" fill="#5B6475">Standard SQL only</text>
+
+  <!-- Arrows between users and Databricks -->
+  <line x1="262" y1="265" x2="328" y2="265" stroke="#3B4252" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="295" y="255" text-anchor="middle" font-size="12" font-weight="600" fill="#3B4252">SQL</text>
+  <line x1="328" y1="345" x2="262" y2="345" stroke="#3B4252" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="295" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#3B4252">One table</text>
+
+  <!-- Column B: Databricks -->
+  <rect x="330" y="80" width="380" height="440" rx="14" fill="#FFF4F2" stroke="#FF3621" stroke-width="2"/>
+  <text x="520" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#B8260F">Databricks</text>
+
+  <rect x="350" y="130" width="340" height="80" rx="10" fill="#FFFFFF" stroke="#E8A598" stroke-width="1.5"/>
+  <text x="520" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2430">Unity Catalog</text>
+  <text x="520" y="188" text-anchor="middle" font-size="13" fill="#3B4252">Permissions, secrets, and audit in one place</text>
+
+  <rect x="350" y="230" width="340" height="110" rx="10" fill="#FFFFFF" stroke="#E8A598" stroke-width="1.5"/>
+  <text x="520" y="262" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2430">Spark SQL engine</text>
+  <text x="520" y="288" text-anchor="middle" font-size="13" fill="#3B4252">Sends each part of the query to its source</text>
+  <text x="520" y="308" text-anchor="middle" font-size="13" fill="#3B4252">and joins the answers into one table</text>
+
+  <line x1="520" y1="342" x2="520" y2="378" stroke="#3B4252" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="350" y="380" width="340" height="120" rx="10" fill="#FFFFFF" stroke="#018BFF" stroke-width="2"/>
+  <text x="520" y="412" text-anchor="middle" font-size="15" font-weight="700" fill="#0A5BA8">Neo4j UC Connector</text>
+  <text x="520" y="438" text-anchor="middle" font-size="13" fill="#3B4252">Translates SQL into Cypher</text>
+  <text x="520" y="458" text-anchor="middle" font-size="13" fill="#3B4252">Read only</text>
+  <text x="520" y="478" text-anchor="middle" font-size="13" fill="#3B4252">Runs in the SafeSpark driver sandbox</text>
+
+  <!-- Arrow: Spark engine to Delta -->
+  <path d="M692 270 L745 270 L745 170 L788 170" fill="none" stroke="#3B4252" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="752" y="160" font-size="12" font-weight="600" fill="#3B4252">SQL</text>
+
+  <!-- Arrow: connector to Neo4j -->
+  <line x1="692" y1="440" x2="788" y2="440" stroke="#3B4252" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="740" y="430" text-anchor="middle" font-size="12" font-weight="600" fill="#3B4252">Cypher</text>
+
+  <!-- Column C top: Delta Lake -->
+  <rect x="790" y="80" width="280" height="190" rx="14" fill="#EAF7F8" stroke="#0B8A9A" stroke-width="2"/>
+  <text x="930" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#06646F">Delta Lake tables</text>
+  <g>
+    <rect x="830" y="130" width="200" height="22" fill="#0B8A9A" opacity="0.85"/>
+    <rect x="830" y="152" width="200" height="22" fill="#FFFFFF" stroke="#9FD3DA"/>
+    <rect x="830" y="174" width="200" height="22" fill="#F3FBFC" stroke="#9FD3DA"/>
+    <rect x="830" y="196" width="200" height="22" fill="#FFFFFF" stroke="#9FD3DA"/>
+    <line x1="897" y1="130" x2="897" y2="218" stroke="#9FD3DA"/>
+    <line x1="963" y1="130" x2="963" y2="218" stroke="#9FD3DA"/>
+  </g>
+  <text x="930" y="248" text-anchor="middle" font-size="13" fill="#3B4252">Sensor readings, transactions, history</text>
+
+  <!-- Column C bottom: Neo4j -->
+  <rect x="790" y="300" width="280" height="220" rx="14" fill="#EEF6FF" stroke="#018BFF" stroke-width="2"/>
+  <text x="930" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="#0A5BA8">Neo4j graph</text>
+  <g stroke="#6FA8DC" stroke-width="2">
+    <line x1="860" y1="400" x2="930" y2="375"/>
+    <line x1="930" y1="375" x2="1000" y2="400"/>
+    <line x1="860" y1="400" x2="890" y2="460"/>
+    <line x1="930" y1="375" x2="890" y2="460"/>
+    <line x1="1000" y1="400" x2="975" y2="462"/>
+    <line x1="890" y1="460" x2="975" y2="462"/>
+  </g>
+  <g stroke="#FFFFFF" stroke-width="2">
+    <circle cx="860" cy="400" r="15" fill="#018BFF"/>
+    <circle cx="930" cy="375" r="17" fill="#0A5BA8"/>
+    <circle cx="1000" cy="400" r="15" fill="#018BFF"/>
+    <circle cx="890" cy="460" r="14" fill="#4FB3FF"/>
+    <circle cx="975" cy="462" r="14" fill="#4FB3FF"/>
+  </g>
+  <text x="930" y="502" text-anchor="middle" font-size="13" fill="#3B4252">Networks, hierarchies, connections</text>
+
+  <!-- Footer -->
+  <text x="550" y="565" text-anchor="middle" font-size="14" fill="#3B4252">Each source answers the part it does best. Federated queries need no ETL pipeline and no new query language.</text>
+</svg>

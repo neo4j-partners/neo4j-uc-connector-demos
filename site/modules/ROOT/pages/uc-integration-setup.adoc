@@ -319,7 +319,7 @@ Both federation methods have a place. The right choice depends on the query patt
 |Neo4j UC connection via `remote_query()`
 |===
 
-The federated queries in this guide use the Neo4j UC connection through `remote_query()` for graph traversal, row-level graph reads, aggregate counts, GROUP BY, HAVING, and ORDER BY. Query 5 (Fleet Health Dashboard) demonstrates this remote-query-first approach with Delta joins.
+The federated queries in this guide use the Neo4j UC connection through `remote_query()` for graph traversal, row-level graph reads, aggregate counts, GROUP BY, HAVING, and ORDER BY. The xref:05-fleet-health-dashboard.adoc[Fleet Health Dashboard] page demonstrates this remote-query-first approach with Delta joins.
 
 == References
 
